@@ -31,6 +31,7 @@ object Backup {
             .put("transactions", data.getJSONArray("transactions"))
             .put("debts", data.getJSONArray("debts"))
             .put("debtPayments", data.getJSONArray("debtPayments"))
+            .also { r -> data.keys().forEach { k -> if (k.startsWith("table_")) r.put(k, data.get(k)) } }
             .put("settings", JSONObject()
                 .put("currency", AppSettings.currency.code)
                 .put("autoAdd", AppSettings.autoAdd)

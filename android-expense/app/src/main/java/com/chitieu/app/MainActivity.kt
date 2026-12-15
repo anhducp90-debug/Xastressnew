@@ -18,7 +18,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.chitieu.app.data.AppSettings
 import com.chitieu.app.data.Repository
+import com.chitieu.app.ui.BudgetScreen
+import com.chitieu.app.ui.GoalsScreen
+import com.chitieu.app.ui.MissionsScreen
+import com.chitieu.app.ui.PraiseHost
+import com.chitieu.app.ui.RewardHistoryScreen
+import com.chitieu.app.ui.WimmiScreen
 import com.chitieu.app.data.TxType
 import com.chitieu.app.ui.AppLock
 import com.chitieu.app.ui.AppTheme
@@ -42,7 +49,8 @@ sealed interface Screen {
     // Gốc của từng tab
     data object Home : Screen
     data class Report(val kind: ReportKind = ReportKind.WEEK) : Screen
-    data object Debts : Screen
+    data object Pet : Screen
+    data object Missions : Screen
     data object Settings : Screen
 
     // Màn hình mở chồng lên
@@ -52,11 +60,16 @@ sealed interface Screen {
     data class ImageViewer(val path: String) : Screen
     data class DebtEdit(val debtId: Long? = null) : Screen
     data class DebtDetail(val debtId: Long) : Screen
+    data object Debts : Screen
+    data object Budget : Screen
+    data object Goals : Screen
+    data object RewardHistory : Screen
 }
 
 private fun Screen.tab(): Tab = when (this) {
     is Screen.Report -> Tab.STATS
-    Screen.Debts, is Screen.DebtEdit, is Screen.DebtDetail -> Tab.DEBTS
+    Screen.Pet, Screen.RewardHistory -> Tab.PET
+    Screen.Missions -> Tab.MISSIONS
     Screen.Settings -> Tab.SETTINGS
     else -> Tab.HOME
 }
@@ -86,7 +99,10 @@ class MainActivity : ComponentActivity() {
                 val goTab: (Screen) -> Unit = { root ->
                     stack.clear(); stack.add(root); refresh++
                 }
-                openRequest?.let { goTab(it); openRequest = null }
+                openRequest?.let {
+                    if (it == Screen.Debts) { goTab(Screen.Home); push(it) } else goTab(it)
+                    openRequest = null
+                }
 
                 // Trình xem ảnh là lớp phủ lên màn hình bên dưới, để màn nhập không mất dữ liệu.
                 val viewer = stack.last() as? Screen.ImageViewer
@@ -110,12 +126,24 @@ class MainActivity : ComponentActivity() {
                                 onReport = { goTab(Screen.Report()) },
                                 onPending = { push(Screen.Edit(it.type, pendingId = it.id)) },
                                 onImage = { push(Screen.ImageViewer(it)) },
+                                onBudget = { push(Screen.Budget) },
+                                onGoals = { push(Screen.Goals) },
+                                onDebts = { push(Screen.Debts) },
+                                onPet = { goTab(Screen.Pet) },
+                                onMissions = { goTab(Screen.Missions) },
+                                onEnableLife = { AppSettings.updateLifeEnabled(true); goTab(Screen.Pet) },
                             )
                             is Screen.Report -> ReportScreen(repo, s.kind)
+                            Screen.Pet -> WimmiScreen(repo, refresh, onHistory = { push(Screen.RewardHistory) }, onDisabled = { goTab(Screen.Home) })
+                            Screen.Missions -> MissionsScreen(repo, refresh, onDisabled = { goTab(Screen.Home) })
+                            Screen.RewardHistory -> RewardHistoryScreen(repo, onBack = pop)
+                            Screen.Budget -> BudgetScreen(repo, onBack = pop)
+                            Screen.Goals -> GoalsScreen(repo, onBack = pop)
                             Screen.Debts -> DebtListScreen(
                                 repo, refresh,
                                 onAdd = { push(Screen.DebtEdit()) },
                                 onOpen = { push(Screen.DebtDetail(it.id)) },
+                                onBack = pop,
                             )
                             Screen.Settings -> SettingsScreen()
                             is Screen.Edit -> EditScreen(
@@ -137,13 +165,15 @@ class MainActivity : ComponentActivity() {
                     }
                     if (stack.size == 1) {
                         BottomNav(
+                            tabs = if (AppSettings.lifeEnabled) Tab.entries else listOf(Tab.HOME, Tab.STATS, Tab.SETTINGS),
                             selected = base.tab(),
                             onSelect = { t ->
                                 goTab(
                                     when (t) {
                                         Tab.HOME -> Screen.Home
                                         Tab.STATS -> Screen.Report()
-                                        Tab.DEBTS -> Screen.Debts
+                                        Tab.PET -> Screen.Pet
+                                        Tab.MISSIONS -> Screen.Missions
                                         Tab.SETTINGS -> Screen.Settings
                                     }
                                 )
@@ -155,6 +185,7 @@ class MainActivity : ComponentActivity() {
                         BackHandler { pop() }
                         ImageViewerScreen(viewer.path, onBack = pop)
                     }
+                    PraiseHost(Modifier.align(Alignment.TopCenter))
                     // Màn hình khoá PIN phủ lên trên cùng, giữ nguyên trạng thái bên dưới.
                     if (AppLock.locked) {
                         BackHandler { moveTaskToBack(true) }
@@ -174,6 +205,7 @@ class MainActivity : ComponentActivity() {
         "week" -> Screen.Report(ReportKind.WEEK)
         "month" -> Screen.Report(ReportKind.MONTH)
         "debts" -> Screen.Debts
+        "missions" -> Screen.Missions
         else -> null
     }
 

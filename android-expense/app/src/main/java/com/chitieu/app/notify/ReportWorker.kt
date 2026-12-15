@@ -19,7 +19,10 @@ import androidx.work.WorkerParameters
 import com.chitieu.app.MainActivity
 import com.chitieu.app.R
 import com.chitieu.app.data.AppSettings
+import com.chitieu.app.data.Life
+import com.chitieu.app.data.MissionStatus
 import com.chitieu.app.data.Repository
+import com.chitieu.app.data.missionFacts
 import com.chitieu.app.ui.ReportBuilder
 import com.chitieu.app.ui.ReportKind
 import com.chitieu.app.ui.ReportRange
@@ -50,6 +53,12 @@ class ReportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     notifyReport(ctx, repo, ReportRange.ofTime(ReportKind.MONTH, now), ID_MONTH)
                 }
                 notifyDebts(ctx, repo, now)
+            }
+            if (AppSettings.lifeEnabled && AppSettings.gameNotifications) {
+                val repo = Repository.get(ctx)
+                val f = repo.missionFacts()
+                val ready = (Life.evaluateDaily(f) + Life.evaluateWeekly(f)).count { it.status == MissionStatus.COMPLETED }
+                if (ready > 0) post(ctx, ID_GAME, "Wimmi có phần thưởng cho bạn", "$ready phần thưởng đang chờ nhận.", "missions")
             }
         } finally {
             // Nối lần chạy tới sau lần này (không huỷ chính worker đang chạy)
@@ -122,6 +131,7 @@ class ReportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         private const val ID_WEEK = 101
         private const val ID_MONTH = 102
         private const val ID_DEBT = 103
+        private const val ID_GAME = 104
 
         fun ensureChannel(ctx: Context) {
             val nm = ctx.getSystemService(NotificationManager::class.java)

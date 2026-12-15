@@ -54,6 +54,11 @@ object AppSettings {
         private set
     var autoReport by mutableStateOf(true)
         private set
+    /** WIMM LIFE (lớp game). Mặc định tắt cho tới khi người dùng chủ động bật. */
+    var lifeEnabled by mutableStateOf(false)
+        private set
+    var gameNotifications by mutableStateOf(true)
+        private set
 
     fun init(context: Context) {
         val p = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -64,6 +69,8 @@ object AppSettings {
         pinEnabled = p.getString("pin_hash", null) != null
         pinLength = p.getInt("pin_len", 4)
         autoReport = p.getBoolean("auto_report", true)
+        lifeEnabled = p.getBoolean("life_enabled", false)
+        gameNotifications = p.getBoolean("game_notifications", true)
     }
 
     fun updateCurrency(c: CurrencyDef) {
@@ -74,6 +81,16 @@ object AppSettings {
     fun updateAutoAdd(v: Boolean) {
         autoAdd = v
         prefs?.edit()?.putBoolean("auto_add", v)?.apply()
+    }
+
+    fun updateLifeEnabled(v: Boolean) {
+        lifeEnabled = v
+        prefs?.edit()?.putBoolean("life_enabled", v)?.apply()
+    }
+
+    fun updateGameNotifications(v: Boolean) {
+        gameNotifications = v
+        prefs?.edit()?.putBoolean("game_notifications", v)?.apply()
     }
 
     fun updateAutoReport(v: Boolean) {

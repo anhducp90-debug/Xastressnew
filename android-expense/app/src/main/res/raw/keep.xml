@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Giữ ảnh Wimmi (nạp theo tên lúc chạy) khi R8 rút gọn tài nguyên -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/wimmi_*" />

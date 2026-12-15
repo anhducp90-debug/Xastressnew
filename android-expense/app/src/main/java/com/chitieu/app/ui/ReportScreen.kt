@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.chitieu.app.data.DataEvents
 import com.chitieu.app.data.FinancialHealth
 import com.chitieu.app.data.Repository
+import com.chitieu.app.data.recordEvent
 import kotlin.math.abs
 
 @Composable
@@ -73,6 +74,12 @@ fun ReportScreen(repo: Repository, initialKind: ReportKind = ReportKind.WEEK) {
     var trend by remember { mutableStateOf<List<Pair<ReportRange, Pair<Long, Long>>>>(emptyList()) }
     var health by remember { mutableStateOf<FinancialHealth.Score?>(null) }
     LaunchedEffect(external) { health = FinancialHealth.load(repo) }
+    // Xem tổng kết ít nhất 5 giây mới được tính là "rà soát" (WIMM LIFE)
+    LaunchedEffect(kind) {
+        kotlinx.coroutines.delay(5_000)
+        repo.recordEvent(if (kind == ReportKind.WEEK) com.chitieu.app.data.GameEvent.REPORT_WEEK_VIEWED else com.chitieu.app.data.GameEvent.REPORT_VIEWED)
+        DataEvents.bump()
+    }
     LaunchedEffect(range, external) {
         report = ReportBuilder.load(repo, range)
         trend = ReportBuilder.trend(repo, range)

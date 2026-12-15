@@ -3,9 +3,15 @@
 App quản lý thu chi cá nhân, chạy offline. Dữ liệu (SQLite) và ảnh hóa đơn nằm trong bộ nhớ riêng của app trên máy. App **không có quyền Internet**.
 
 ## Giao diện
-Phong cách "Quiet Luxury × Premium Fintech": xanh ngọc đậm, nền ngà, điểm nhấn vàng champagne, đỏ san hô trầm cho khoản chi; font Inter (OFL, xem `FONT-LICENSE-Inter.txt`) với chữ số đều độ rộng; minh hoạ ví và đồng xu vẽ bằng code. Thanh điều hướng: **Trang chủ · Tổng kết · Sổ nợ · Cài đặt**.
+Phong cách "Quiet Luxury × Premium Fintech": xanh ngọc đậm, nền ngà, điểm nhấn vàng champagne, đỏ san hô trầm cho khoản chi; font Inter (OFL, xem `FONT-LICENSE-Inter.txt`) với chữ số đều độ rộng; minh hoạ ví và đồng xu vẽ bằng code. Thanh điều hướng: **Trang chủ · Tổng kết · Wimmi · Nhiệm vụ · Cài đặt** (2 tab game ẩn khi tắt WIMM LIFE). Ngân sách, Mục tiêu, Sổ nợ là lối tắt ở Trang chủ.
+
+## WIMM LIFE (Version 1.0 Basic)
+Lớp game tuỳ chọn theo *WIMM LIFE Product Specification*, thiết kế chi tiết: `docs/WIMM_LIFE_V1_DESIGN.md`.
+Wimmi (thú đồng hành) · cấp & XP · nhiệm vụ ngày/tuần dựa trên dữ liệu thật · chuỗi ngày (mỗi tuần được nghỉ 1 ngày) · Gem & WIMM Store (nền phòng) · lịch sử phần thưởng · lời khen theo ngữ cảnh. Không phạt, không bắt buộc đăng nhập mỗi ngày, không trả tiền. Tắt được độc lập; xoá dữ liệu game không ảnh hưởng tài chính.
+Ảnh Wimmi: đặt `wimmi_happy|excited|proud|curious|supportive|relaxed` (.png/.webp) vào `app/src/main/res/drawable-nodpi/` (hiện đang dùng hình tạm vẽ bằng code).
 
 ## Tính năng
+- **Ngân sách** tháng (ngân sách ngày tự tính) và **Mục tiêu tiết kiệm** (góp = để dành một phần số dư, không tạo giao dịch).
 - **Tổng kết "Tiền đi đâu mất rồi?"** (theo tuần/tháng): đã kiếm được bao nhiêu, tiền đã đi đâu (theo danh mục tự nhận biết), khoản chi lớn nhất, nhóm chi tăng mạnh, tài sản ròng, biểu đồ thu chi 6 kỳ. Tự gửi thông báo tổng kết lúc 20:00 Chủ nhật và ngày cuối tháng (tắt được trong Cài đặt).
 - **Sổ nợ**: ai nợ mình / mình nợ ai, hạn trả, số đã trả và còn lại, lịch sử trả; tuỳ chọn ghi luôn vào thu/chi của kỳ; nhắc khi sắp/đã quá hạn; tóm tắt sổ nợ khi Quyết toán.
 - **Sức khỏe tài chính 0–100**: Tiết kiệm (35) + Kiểm soát chi (20) + Nợ (25) + Quỹ dự phòng (20), tính trên 30 ngày gần nhất, kèm gợi ý.

@@ -190,6 +190,7 @@ fun EditScreen(
                 )
             )
             pendingId?.let { repo.resolvePending(it) }
+            if (original == null) Praise.show("Tuyệt vời! Bạn đang làm chủ tiền của mình.", Mood.HAPPY)
             // Dọn ảnh không còn dùng
             val keep = if (income) null else imagePath
             original?.imagePath?.takeIf { it != keep }?.let { File(it).delete() }

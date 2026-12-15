@@ -77,7 +77,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chitieu.app.data.AppSettings
 import com.chitieu.app.data.DataEvents
+import com.chitieu.app.data.profile
+import com.chitieu.app.data.setProfile
+import androidx.compose.material.icons.filled.Diamond
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import com.chitieu.app.data.Debt
 import com.chitieu.app.data.DebtDirection
 import com.chitieu.app.data.FinancialHealth
@@ -87,6 +92,9 @@ import com.chitieu.app.data.Summary
 import com.chitieu.app.data.Transaction
 import com.chitieu.app.data.TxType
 import kotlinx.coroutines.launch
+
+/** Chỉ chào "mừng trở lại" một lần cho mỗi lần chạy app. */
+private var welcomeChecked = false
 
 private enum class Sort(val label: String) { NEWEST("Mới nhất"), OLDEST("Cũ nhất"), LARGEST("Số tiền lớn nhất") }
 
@@ -101,6 +109,12 @@ fun DashboardScreen(
     onReport: () -> Unit,
     onPending: (Pending) -> Unit,
     onImage: (String) -> Unit,
+    onBudget: () -> Unit = {},
+    onGoals: () -> Unit = {},
+    onDebts: () -> Unit = {},
+    onPet: () -> Unit = {},
+    onMissions: () -> Unit = {},
+    onEnableLife: () -> Unit = {},
 ) {
     val c = Wimm.colors
     val context = LocalContext.current
@@ -109,6 +123,8 @@ fun DashboardScreen(
     var pendings by remember { mutableStateOf<List<Pending>>(emptyList()) }
     var debts by remember { mutableStateOf<List<Debt>>(emptyList()) }
     var health by remember { mutableStateOf<FinancialHealth.Score?>(null) }
+    var life by remember { mutableStateOf<LifeSnapshot?>(null) }
+    var inviteDismissed by remember { mutableStateOf(context.getSharedPreferences("settings", 0).getBoolean("life_invite_dismissed", false)) }
     val external by DataEvents.changes.collectAsState()
     var filter by rememberSaveable { mutableStateOf<TxType?>(null) }
     var sort by rememberSaveable { mutableStateOf(Sort.NEWEST) }
@@ -128,6 +144,17 @@ fun DashboardScreen(
         pendings = repo.pendings()
         debts = repo.debts()
         health = FinancialHealth.load(repo)
+        life = if (AppSettings.lifeEnabled) loadLife(repo).takeIf { it.activated } else null
+    }
+    // Chào mừng trở lại sau ≥3 ngày (một lần mỗi lần mở app)
+    LaunchedEffect(life?.activated) {
+        if (life?.activated == true && !welcomeChecked) {
+            welcomeChecked = true
+            val last = repo.profile("last_seen")?.toLongOrNull()
+            val now = System.currentTimeMillis()
+            if (last != null && now - last >= 3 * 86_400_000L) Praise.show("Chào mừng trở lại! Mình tiếp tục theo nhịp của bạn nhé.", Mood.HAPPY)
+            repo.setProfile("last_seen", now.toString())
+        }
     }
 
     Box(Modifier.fillMaxSize().background(c.ivory)) {
@@ -159,12 +186,24 @@ fun DashboardScreen(
                             Text("WIMM", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp), color = c.emeraldDeep.takeIf { c == LightWimm } ?: c.ink)
                             Text("Where Is My Money", style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
                         }
+                        life?.let { l ->
+                            Row(
+                                Modifier.clip(CircleShape).clickable(onClick = onMissions).padding(horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(Icons.Default.LocalFireDepartment, "Chuỗi ngày", tint = c.gold, modifier = Modifier.size(18.dp))
+                                Text("${l.streak}", style = MoneyStyle.copy(fontWeight = FontWeight.Bold), color = c.goldDeep)
+                                Spacer(Modifier.width(6.dp))
+                                Icon(Icons.Default.Diamond, "Gem", tint = c.gold, modifier = Modifier.size(16.dp))
+                                Text("${l.wallet.gems}", style = MoneyStyle.copy(fontWeight = FontWeight.Bold), color = c.goldDeep)
+                            }
+                        }
                         IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                             Icon(Icons.Outlined.Search, "Tìm kiếm", tint = c.ink)
                         }
                         Box {
                             IconButton(onClick = {
-                                if (pendings.isNotEmpty()) scope.launch { listState.animateScrollToItem(3) }
+                                if (pendings.isNotEmpty()) scope.launch { listState.animateScrollToItem(6) }
                                 else Toast.makeText(context, "Không có giao dịch mới từ thông báo", Toast.LENGTH_SHORT).show()
                             }) { Icon(Icons.Outlined.Notifications, "Thông báo", tint = c.ink) }
                             if (pendings.isNotEmpty()) {
@@ -194,6 +233,16 @@ fun DashboardScreen(
                     }
                 }
             }
+            item {
+                life?.let { l -> PetStrip(l, (summary?.balance ?: 0) < 0, onPet) }
+                    ?: if (!AppSettings.lifeEnabled && !inviteDismissed) LifeInviteCard(
+                        onEnable = onEnableLife,
+                        onDismiss = {
+                            inviteDismissed = true
+                            context.getSharedPreferences("settings", 0).edit().putBoolean("life_invite_dismissed", true).apply()
+                        },
+                    ) else Unit
+            }
             item { summary?.let { HeroCard(it, onHistory) } }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -209,6 +258,8 @@ fun DashboardScreen(
                     }
                 }
             }
+            item { HomeQuickLinks(onBudget, onGoals, onDebts) }
+            item { life?.let { HomeMissions(it, onMissions) } }
             item {
                 if (pendings.isNotEmpty()) PendingCard(
                     pendings,

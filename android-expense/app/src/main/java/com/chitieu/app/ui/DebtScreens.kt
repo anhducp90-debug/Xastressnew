@@ -87,7 +87,7 @@ import java.util.concurrent.TimeUnit
 // ============================================================ Danh sách
 
 @Composable
-fun DebtListScreen(repo: Repository, refreshKey: Int, onAdd: () -> Unit, onOpen: (Debt) -> Unit) {
+fun DebtListScreen(repo: Repository, refreshKey: Int, onAdd: () -> Unit, onOpen: (Debt) -> Unit, onBack: (() -> Unit)? = null) {
     val c = Wimm.colors
     val external by DataEvents.changes.collectAsState()
     var debts by remember { mutableStateOf<List<Debt>?>(null) }
@@ -108,6 +108,7 @@ fun DebtListScreen(repo: Repository, refreshKey: Int, onAdd: () -> Unit, onOpen:
         item {
             Column(Modifier.statusBarsPadding().padding(top = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại", tint = c.ink) }
                     Column(Modifier.weight(1f)) {
                         Text("Sổ nợ", style = MaterialTheme.typography.headlineMedium, color = c.ink)
                         Text("Ai nợ bạn, bạn nợ ai, hạn trả", style = MaterialTheme.typography.bodyMedium, color = c.inkMuted)

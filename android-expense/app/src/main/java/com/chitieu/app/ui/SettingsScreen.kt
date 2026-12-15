@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.Color
 import com.chitieu.app.data.Backup
 import com.chitieu.app.data.Repository
+import com.chitieu.app.data.resetGame
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -113,6 +114,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
     var lastBackup by remember { mutableLongStateOf(AppSettings.lastBackupAt) }
     var restoreCandidate by remember { mutableStateOf<Pair<Uri, Backup.Info>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    var confirmResetGame by remember { mutableStateOf(false) }
 
     fun runTask(block: suspend () -> String) {
         busy = true
@@ -196,6 +198,40 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                     item {
                         Hint("Lưu ý: nếu quên mã PIN, chỉ có thể xoá dữ liệu của app (mất toàn bộ thu chi) để mở lại.")
                     }
+                }
+
+                // ---------- WIMM LIFE ----------
+                item { SectionTitle("WIMM LIFE") }
+                item {
+                    SwitchRow(
+                        title = "Bật WIMM LIFE",
+                        subtitle = "Nuôi Wimmi bằng thói quen tài chính tốt. Tắt đi thì mọi chức năng tài chính vẫn giữ nguyên.",
+                        checked = AppSettings.lifeEnabled,
+                        onChange = { AppSettings.updateLifeEnabled(it) },
+                    )
+                }
+                if (AppSettings.lifeEnabled) {
+                    item {
+                        SwitchRow(
+                            title = "Thông báo của Wimmi",
+                            subtitle = "Tối đa 1 lần/ngày khi có phần thưởng chờ nhận. Không nhắc nhở gây áp lực.",
+                            checked = AppSettings.gameNotifications,
+                            onChange = { AppSettings.updateGameNotifications(it) },
+                        )
+                    }
+                    item {
+                        Text(
+                            "Xoá dữ liệu game",
+                            color = Wimm.colors.expense,
+                            modifier = Modifier.fillMaxWidth().clickable { confirmResetGame = true }.padding(16.dp),
+                        )
+                    }
+                }
+                item {
+                    Hint(
+                        "WIMM LIFE dùng các sự kiện: bạn tự tạo giao dịch, xem Tổng kết hoặc Ngân sách ít nhất 5 giây, góp vào mục tiêu tiết kiệm. " +
+                            "Game không lưu số tiền, không có bảng xếp hạng. XP và Gem không phải tiền thật, không mua được bằng tiền thật."
+                    )
                 }
 
                 // ---------- Thông báo ----------
@@ -463,6 +499,21 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                 onDismissRequest = { message = null },
                 text = { Text(m) },
                 confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } },
+            )
+        }
+
+        if (confirmResetGame) {
+            AlertDialog(
+                onDismissRequest = { confirmResetGame = false },
+                title = { Text("Xoá dữ liệu game?") },
+                text = { Text("Wimmi, cấp độ, XP, Gem, nhiệm vụ và phòng sẽ bị xoá. Giao dịch, ngân sách, mục tiêu và sổ nợ giữ nguyên.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmResetGame = false
+                        scope.launch { repo.resetGame(); com.chitieu.app.data.DataEvents.bump(); message = "Đã xoá dữ liệu game." }
+                    }) { Text("Xoá", color = Wimm.colors.expense) }
+                },
+                dismissButton = { TextButton(onClick = { confirmResetGame = false }) { Text("Hủy") } },
             )
         }
 

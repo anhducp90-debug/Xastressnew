@@ -11,7 +11,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db", null, 3) {
+private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db", null, 4) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE periods(
@@ -37,6 +37,7 @@ private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db
         db.execSQL("CREATE INDEX idx_tx_period ON transactions(period_id)")
         createPending(db)
         createDebts(db)
+        createV4(db)
     }
 
     private fun createDebts(db: SQLiteDatabase) {
@@ -60,6 +61,28 @@ private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db
                 note TEXT NOT NULL DEFAULT '')"""
         )
         db.execSQL("CREATE INDEX idx_payment_debt ON debt_payments(debt_id)")
+    }
+
+    /** v4: Ngân sách, Mục tiêu tiết kiệm và WIMM LIFE (bảng game tách biệt hoàn toàn với tài chính). */
+    private fun createV4(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE budgets(id INTEGER PRIMARY KEY AUTOINCREMENT, monthly_amount INTEGER NOT NULL, set_at INTEGER NOT NULL)")
+        db.execSQL(
+            """CREATE TABLE goals(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, target INTEGER NOT NULL,
+               created_at INTEGER NOT NULL, deadline INTEGER)"""
+        )
+        db.execSQL(
+            """CREATE TABLE goal_contributions(id INTEGER PRIMARY KEY AUTOINCREMENT, goal_id INTEGER NOT NULL REFERENCES goals(id),
+               amount INTEGER NOT NULL, at INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '')"""
+        )
+        // Sự kiện game: chỉ loại sự kiện, id tham chiếu và thời điểm (không lưu số tiền)
+        db.execSQL("CREATE TABLE game_events(id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, ref INTEGER, at INTEGER NOT NULL)")
+        db.execSQL("CREATE INDEX idx_game_events ON game_events(type, at)")
+        // Sổ cái phần thưởng: key duy nhất -> không thể nhận trùng
+        db.execSQL(
+            """CREATE TABLE reward_ledger(id INTEGER PRIMARY KEY AUTOINCREMENT, reward_key TEXT NOT NULL UNIQUE,
+               xp INTEGER NOT NULL, gems INTEGER NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL)"""
+        )
+        db.execSQL("CREATE TABLE game_profile(k TEXT PRIMARY KEY, v TEXT NOT NULL)")
     }
 
     private fun createPending(db: SQLiteDatabase) {
@@ -89,6 +112,7 @@ private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db
             createPending(db)
         }
         if (oldVersion < 3) createDebts(db)
+        if (oldVersion < 4) createV4(db)
     }
 }
 
@@ -103,7 +127,7 @@ class Repository(private val context: Context) {
     }
 
     private val helper = DbHelper(context.applicationContext)
-    private val db get() = helper.writableDatabase
+    internal val db get() = helper.writableDatabase
 
     val billDir: File get() = File(context.filesDir, "bills").apply { mkdirs() }
 
@@ -167,7 +191,7 @@ class Repository(private val context: Context) {
             put("created_at", tx.createdAt)
             put("image_path", tx.imagePath)
         }
-        if (tx.id == 0L) db.insert("transactions", null, values)
+        if (tx.id == 0L) db.insert("transactions", null, values).also { id -> if (id > 0) onTransactionCreated?.invoke(id) }
         else {
             db.update("transactions", values, "id=?", arrayOf(tx.id.toString()))
             tx.id
@@ -466,6 +490,7 @@ class Repository(private val context: Context) {
             }
         }
         JSONObject().put("periods", periods).put("transactions", txs).put("debts", debts).put("debtPayments", pays)
+            .also { root -> extraTables.forEach { root.put("table_$it", dumpTable(it)) } }
     }
 
     /**
@@ -513,6 +538,7 @@ class Repository(private val context: Context) {
                     if (d.isNull("dueAt")) putNull("due_at") else put("due_at", d.getLong("dueAt"))
                 })
             }
+            extraTables.forEach { restoreTable(it, data.optJSONArray("table_$it")) }
             val pays = data.optJSONArray("debtPayments") ?: JSONArray()
             for (i in 0 until pays.length()) {
                 val p = pays.getJSONObject(i)
@@ -559,5 +585,44 @@ class Repository(private val context: Context) {
         imagePath = getColumnIndexOrThrow("image_path").let { if (isNull(it)) null else getString(it) },
     )
 
-    private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
+    internal suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
+
+    /** Được gọi khi người dùng tự tạo giao dịch (để WIMM LIFE ghi nhận thói quen). */
+    var onTransactionCreated: ((Long) -> Unit)? = { id -> recordEventSync(GameEvent.TX_CREATED, id, System.currentTimeMillis()) }
+
+    /** Các bảng mới (v4) được sao lưu nguyên dạng. */
+    private val extraTables = listOf("budgets", "goals", "goal_contributions", "game_events", "reward_ledger", "game_profile")
+
+    private fun dumpTable(name: String): JSONArray = JSONArray().also { arr ->
+        db.rawQuery("SELECT * FROM $name", null).use { c ->
+            while (c.moveToNext()) {
+                val o = JSONObject()
+                for (i in 0 until c.columnCount) {
+                    when (c.getType(i)) {
+                        Cursor.FIELD_TYPE_NULL -> o.put(c.getColumnName(i), JSONObject.NULL)
+                        Cursor.FIELD_TYPE_INTEGER -> o.put(c.getColumnName(i), c.getLong(i))
+                        else -> o.put(c.getColumnName(i), c.getString(i))
+                    }
+                }
+                arr.put(o)
+            }
+        }
+    }
+
+    private fun restoreTable(name: String, arr: JSONArray?) {
+        db.delete(name, null, null)
+        if (arr == null) return
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val v = ContentValues()
+            o.keys().forEach { k ->
+                when (val x = o.get(k)) {
+                    JSONObject.NULL -> v.putNull(k)
+                    is Number -> v.put(k, x.toLong())
+                    else -> v.put(k, x.toString())
+                }
+            }
+            db.insertOrThrow(name, null, v)
+        }
+    }
 }

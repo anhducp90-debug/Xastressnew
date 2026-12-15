@@ -33,8 +33,10 @@ import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Handshake
-import androidx.compose.material.icons.filled.Handshake
+import androidx.compose.material.icons.outlined.Pets
+import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
@@ -350,12 +352,13 @@ fun categoryOf(type: TxType, note: String): Category {
 enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
     HOME("Trang chủ", Icons.Outlined.Home, Icons.Filled.Home),
     STATS("Tổng kết", Icons.Outlined.BarChart, Icons.Filled.BarChart),
-    DEBTS("Sổ nợ", Icons.Outlined.Handshake, Icons.Filled.Handshake),
+    PET("Wimmi", Icons.Outlined.Pets, Icons.Filled.Pets),
+    MISSIONS("Nhiệm vụ", Icons.Outlined.EmojiEvents, Icons.Filled.EmojiEvents),
     SETTINGS("Cài đặt", Icons.Outlined.Settings, Icons.Outlined.Settings),
 }
 
 @Composable
-fun BottomNav(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
+fun BottomNav(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier, tabs: List<Tab> = Tab.entries) {
     val c = Wimm.colors
     val shape = RoundedCornerShape(28.dp)
     Row(
@@ -370,7 +373,7 @@ fun BottomNav(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modif
             .padding(6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Tab.entries.forEach { t -> NavItem(t, t == selected) { onSelect(t) } }
+        tabs.forEach { t -> NavItem(t, t == selected) { onSelect(t) } }
     }
 }
 
