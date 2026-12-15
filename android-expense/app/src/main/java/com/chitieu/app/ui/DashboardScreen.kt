@@ -15,6 +15,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.TaskAlt
@@ -37,6 +41,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.style.TextOverflow
+import com.chitieu.app.data.DataEvents
+import com.chitieu.app.data.Pending
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,28 +72,45 @@ fun DashboardScreen(
     onAdd: (TxType) -> Unit,
     onEdit: (Transaction) -> Unit,
     onHistory: () -> Unit,
+    onSettings: () -> Unit,
+    onPending: (Pending) -> Unit,
     onImage: (String) -> Unit,
 ) {
     var summary by remember { mutableStateOf<Summary?>(null) }
     var txs by remember { mutableStateOf<List<Transaction>>(emptyList()) }
+    var pendings by remember { mutableStateOf<List<Pending>>(emptyList()) }
+    val external by DataEvents.changes.collectAsState()
     var filter by rememberSaveable { mutableStateOf<TxType?>(null) }
     var showSettle by remember { mutableStateOf(false) }
     var settledResult by remember { mutableStateOf<Pair<Summary, Boolean>?>(null) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(refreshKey) {
+    LaunchedEffect(refreshKey, external) {
         val p = repo.currentPeriod()
         summary = repo.summary(p)
         txs = repo.transactions(p.id)
+        pendings = repo.pendings()
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Quản lý chi tiêu") },
+                title = {
+                    Column {
+                        Text("WIMM", fontWeight = FontWeight.Bold)
+                        Text(
+                            "Where is my money",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
                 actions = {
                     IconButton(onClick = onHistory) {
                         Icon(Icons.Default.History, contentDescription = "Lịch sử quyết toán")
+                    }
+                    IconButton(onClick = onSettings) {
+                        Icon(Icons.Default.Settings, contentDescription = "Cài đặt")
                     }
                 },
             )
@@ -130,6 +156,16 @@ fun DashboardScreen(
                         Spacer(Modifier.width(4.dp))
                         Text("Quyết toán", maxLines = 1)
                     }
+                }
+            }
+            if (pendings.isNotEmpty()) {
+                item {
+                    PendingCard(
+                        pendings,
+                        onOpen = onPending,
+                        onAccept = { p -> scope.launch { repo.acceptPending(p); onRefresh() } },
+                        onDismiss = { p -> scope.launch { repo.resolvePending(p.id); onRefresh() } },
+                    )
                 }
             }
             item {
@@ -190,6 +226,53 @@ fun DashboardScreen(
                 )
             },
         )
+    }
+}
+
+@Composable
+private fun PendingCard(
+    items: List<Pending>,
+    onOpen: (Pending) -> Unit,
+    onAccept: (Pending) -> Unit,
+    onDismiss: (Pending) -> Unit,
+) {
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(vertical = 8.dp)) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.NotificationsActive, null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(8.dp))
+                Text("Phát hiện từ thông báo (${items.size})", fontWeight = FontWeight.SemiBold)
+            }
+            Text(
+                "Bấm ✓ để thêm, ✕ để bỏ qua, hoặc chạm vào để sửa trước khi thêm.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            items.forEach { p ->
+                val income = p.type == TxType.INCOME
+                Row(
+                    Modifier.fillMaxWidth().clickable { onOpen(p) }.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            (if (income) "+" else "-") + money(p.amount),
+                            color = if (income) IncomeColor else ExpenseColor,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(p.note, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            "${p.appLabel} · ${dateTime(p.postedAt)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = { onAccept(p) }) { Icon(Icons.Default.Check, "Thêm", tint = IncomeColor) }
+                    IconButton(onClick = { onDismiss(p) }) { Icon(Icons.Default.Close, "Bỏ qua") }
+                }
+            }
+        }
     }
 }
 

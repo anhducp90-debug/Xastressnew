@@ -31,6 +31,13 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import com.chitieu.app.data.AppSettings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -81,18 +88,21 @@ import java.util.TimeZone
 @Composable
 fun EditScreen(
     repo: Repository,
-    type: TxType,
+    initialType: TxType,
     txId: Long?,
+    pendingId: Long?,
     onDone: () -> Unit,
     onImage: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var type by remember { mutableStateOf(initialType) }
     val income = type == TxType.INCOME
     val accent = if (income) IncomeColor else ExpenseColor
+    val currency = AppSettings.currency
 
     var original by remember { mutableStateOf<Transaction?>(null) }
-    var loaded by remember { mutableStateOf(txId == null) }
+    var loaded by remember { mutableStateOf(txId == null && pendingId == null) }
     var amount by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var createdAt by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -101,20 +111,29 @@ fun EditScreen(
     val newImages = remember { mutableStateListOf<String>() }
     var importing by remember { mutableStateOf(false) }
     var showDate by remember { mutableStateOf(false) }
+    var showTime by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var amountError by remember { mutableStateOf(false) }
 
-    LaunchedEffect(txId) {
+    LaunchedEffect(txId, pendingId) {
         if (txId != null) {
             repo.transaction(txId)?.let {
                 original = it
-                amount = it.amount.toString()
+                type = it.type
+                amount = minorToAmount(it.amount, currency)
                 note = it.note
                 createdAt = it.createdAt
                 imagePath = it.imagePath
             }
-            loaded = true
+        } else if (pendingId != null) {
+            repo.pending(pendingId)?.let {
+                type = it.type
+                amount = minorToAmount(it.amount, currency)
+                note = it.note
+                createdAt = it.postedAt
+            }
         }
+        loaded = true
     }
 
     fun cancel() {
@@ -150,7 +169,7 @@ fun EditScreen(
     }
 
     fun save() {
-        val value = amount.toLongOrNull()
+        val value = amountToMinor(amount)
         if (value == null || value <= 0) {
             amountError = true
             return
@@ -168,6 +187,7 @@ fun EditScreen(
                     imagePath = if (income) null else imagePath,
                 )
             )
+            pendingId?.let { repo.resolvePending(it) }
             // Dọn ảnh không còn dùng
             val keep = if (income) null else imagePath
             original?.imagePath?.takeIf { it != keep }?.let { File(it).delete() }
@@ -182,8 +202,8 @@ fun EditScreen(
                 title = {
                     Text(
                         when {
-                            txId != null && income -> "Sửa khoản thu"
-                            txId != null -> "Sửa khoản chi"
+                            txId != null -> "Sửa giao dịch"
+                            pendingId != null -> "Xác nhận giao dịch"
                             income -> "Thêm khoản thu"
                             else -> "Thêm khoản chi"
                         }
@@ -219,19 +239,34 @@ fun EditScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                listOf(TxType.INCOME to "Thu", TxType.EXPENSE to "Chi").forEachIndexed { i, (t, label) ->
+                    SegmentedButton(
+                        selected = type == t,
+                        onClick = { type = t },
+                        shape = SegmentedButtonDefaults.itemShape(i, 2),
+                        colors = SegmentedButtonDefaults.colors(
+                            activeContainerColor = (if (t == TxType.INCOME) IncomeColor else ExpenseColor).copy(alpha = 0.18f),
+                        ),
+                    ) { Text(label) }
+                }
+            }
             OutlinedTextField(
                 value = amount,
                 onValueChange = { v ->
-                    amount = v.filter(Char::isDigit).trimStart('0').take(13)
+                    amount = cleanAmountInput(v, currency)
                     amountError = false
                 },
-                label = { Text("Số tiền (đ)") },
+                label = { Text("Số tiền (${currency.symbol})") },
                 isError = amountError,
                 supportingText = if (amountError) ({ Text("Nhập số tiền lớn hơn 0") }) else null,
                 singleLine = true,
                 textStyle = MaterialTheme.typography.headlineSmall.copy(color = accent),
-                visualTransformation = ThousandsTransformation,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                visualTransformation = AmountTransformation(currency),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = if (currency.decimals > 0) KeyboardType.Decimal else KeyboardType.Number,
+                    imeAction = ImeAction.Next,
+                ),
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
@@ -242,10 +277,17 @@ fun EditScreen(
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedButton(onClick = { showDate = true }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.CalendarMonth, null)
-                Spacer(Modifier.width(8.dp))
-                Text("Ngày: ${date(createdAt)}")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { showDate = true }, modifier = Modifier.weight(1.3f)) {
+                    Icon(Icons.Default.CalendarMonth, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(date(createdAt), maxLines = 1)
+                }
+                OutlinedButton(onClick = { showTime = true }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Schedule, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(time(createdAt), maxLines = 1)
+                }
             }
 
             if (!income) {
@@ -335,6 +377,31 @@ fun EditScreen(
         ) {
             DatePicker(state)
         }
+    }
+
+    if (showTime) {
+        val cal = Calendar.getInstance().apply { timeInMillis = createdAt }
+        val state = rememberTimePickerState(
+            initialHour = cal.get(Calendar.HOUR_OF_DAY),
+            initialMinute = cal.get(Calendar.MINUTE),
+            is24Hour = Fmt.is24h(),
+        )
+        AlertDialog(
+            onDismissRequest = { showTime = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    createdAt = Calendar.getInstance().apply {
+                        timeInMillis = createdAt
+                        set(Calendar.HOUR_OF_DAY, state.hour)
+                        set(Calendar.MINUTE, state.minute)
+                        set(Calendar.SECOND, 0)
+                    }.timeInMillis
+                    showTime = false
+                }) { Text("Chọn") }
+            },
+            dismissButton = { TextButton(onClick = { showTime = false }) { Text("Hủy") } },
+            text = { TimePicker(state) },
+        )
     }
 
     if (confirmDelete) {

@@ -1,47 +1,108 @@
 package com.chitieu.app.ui
 
+import android.annotation.SuppressLint
+import android.content.Context
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
-import java.text.SimpleDateFormat
+import com.chitieu.app.data.AppSettings
+import com.chitieu.app.data.CurrencyDef
 import java.util.Date
-import java.util.Locale
 import kotlin.math.abs
+import android.text.format.DateFormat as SysDateFormat
 
-/** 1234567 -> "1.234.567" */
-fun groupDigits(n: Long): String {
+/**
+ * Ngày giờ hiển thị theo cài đặt hệ thống của điện thoại:
+ * múi giờ, định dạng ngày, kiểu 12h/24h. Tạo formatter mỗi lần gọi để
+ * luôn theo đúng thay đổi (ví dụ đổi múi giờ khi đang mở app).
+ */
+@SuppressLint("StaticFieldLeak")
+object Fmt {
+    private var ctx: Context? = null
+    fun init(context: Context) { ctx = context.applicationContext }
+    fun is24h(): Boolean = ctx?.let { SysDateFormat.is24HourFormat(it) } ?: true
+    fun date(ms: Long): String = ctx?.let { SysDateFormat.getDateFormat(it).format(Date(ms)) } ?: Date(ms).toString()
+    fun time(ms: Long): String = ctx?.let { SysDateFormat.getTimeFormat(it).format(Date(ms)) } ?: ""
+}
+
+fun date(ms: Long): String = Fmt.date(ms)
+fun time(ms: Long): String = Fmt.time(ms)
+fun dateTime(ms: Long): String = "${Fmt.time(ms)} ${Fmt.date(ms)}"
+
+/** Nhóm hàng nghìn: 1234567 -> "1.234.567" (dấu tùy tiền tệ). */
+fun groupDigits(n: Long, sep: Char = '.'): String {
     val s = abs(n).toString()
     val sb = StringBuilder()
     s.forEachIndexed { i, c ->
-        if (i > 0 && (s.length - i) % 3 == 0) sb.append('.')
+        if (i > 0 && (s.length - i) % 3 == 0) sb.append(sep)
         sb.append(c)
     }
     return (if (n < 0) "-" else "") + sb
 }
 
-fun money(n: Long): String = groupDigits(n) + " đ"
+/** [minor] là số tiền theo đơn vị 1/100. */
+fun money(minor: Long, c: CurrencyDef = AppSettings.currency): String {
+    val a = abs(minor)
+    val body = if (c.decimals == 0) {
+        groupDigits((a + 50) / 100, c.group)
+    } else {
+        groupDigits(a / 100, c.group) + c.decimalSep + (a % 100).toString().padStart(2, '0')
+    }
+    val withSymbol = if (c.symbolBefore) c.symbol + body else "$body ${c.symbol}"
+    return (if (minor < 0) "-" else "") + withSymbol
+}
 
-fun signedMoney(n: Long): String = (if (n > 0) "+" else "") + money(n)
+fun signedMoney(minor: Long): String = (if (minor > 0) "+" else "") + money(minor)
 
-private val dateFmt = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-private val dateTimeFmt = SimpleDateFormat("HH:mm dd/MM/yyyy", Locale.getDefault())
+// ---- Nhập số tiền ----
+// Chuỗi gốc trong ô nhập chỉ gồm chữ số và tối đa một dấu '.' làm dấu thập phân.
 
-fun date(ms: Long): String = dateFmt.format(Date(ms))
-fun dateTime(ms: Long): String = dateTimeFmt.format(Date(ms))
+/** Lọc ký tự người dùng gõ thành chuỗi gốc hợp lệ. */
+fun cleanAmountInput(v: String, c: CurrencyDef): String {
+    val sb = StringBuilder()
+    var seenDot = false
+    var decimals = 0
+    for (ch in v) {
+        // Ô nhập chỉ nhận chuỗi gốc (không có dấu nhóm), nên '.' hoặc ',' đều là dấu thập phân.
+        val isDecimal = c.decimals > 0 && (ch == '.' || ch == ',')
+        when {
+            ch.isDigit() && !seenDot -> sb.append(ch)
+            ch.isDigit() && decimals < c.decimals -> { sb.append(ch); decimals++ }
+            isDecimal && !seenDot -> { seenDot = true; sb.append('.') }
+        }
+    }
+    var s = sb.toString()
+    val intPart = s.substringBefore('.').trimStart('0').take(13)
+    s = if (seenDot) intPart.ifEmpty { "0" } + "." + s.substringAfter('.') else intPart
+    return s
+}
 
-/** Hiển thị dấu chấm ngăn cách hàng nghìn khi nhập số tiền (chuỗi gốc chỉ chứa chữ số). */
-object ThousandsTransformation : VisualTransformation {
+fun amountToMinor(raw: String): Long? {
+    if (raw.isEmpty()) return null
+    val int = raw.substringBefore('.').ifEmpty { "0" }.toLongOrNull() ?: return null
+    val frac = raw.substringAfter('.', "").padEnd(2, '0').take(2).toLong()
+    return int * 100 + frac
+}
+
+fun minorToAmount(minor: Long, c: CurrencyDef): String {
+    if (c.decimals == 0) return ((minor + 50) / 100).toString()
+    val frac = minor % 100
+    return (minor / 100).toString() + if (frac == 0L) "" else "." + frac.toString().padStart(2, '0')
+}
+
+/** Hiển thị ô nhập có dấu ngăn cách hàng nghìn và dấu thập phân theo tiền tệ. */
+class AmountTransformation(private val c: CurrencyDef) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val raw = text.text
         if (raw.isEmpty()) return TransformedText(text, OffsetMapping.Identity)
+        val intLen = raw.indexOf('.').let { if (it < 0) raw.length else it }
         val out = StringBuilder()
-        // origToTrans[i] = vị trí trong chuỗi đã format tương ứng với vị trí i trong chuỗi gốc
         val origToTrans = IntArray(raw.length + 1)
-        raw.forEachIndexed { i, c ->
-            if (i > 0 && (raw.length - i) % 3 == 0) out.append('.')
+        raw.forEachIndexed { i, ch ->
+            if (i in 1 until intLen && (intLen - i) % 3 == 0) out.append(c.group)
             origToTrans[i] = out.length
-            out.append(c)
+            out.append(if (ch == '.') c.decimalSep else ch)
         }
         origToTrans[raw.length] = out.length
         val mapping = object : OffsetMapping {

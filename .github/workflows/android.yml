@@ -25,5 +25,5 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: QuanLyChiTieu-apk
+          name: WIMM-apk
           path: android-expense/app/build/outputs/apk/release/app-release.apk

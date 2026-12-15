@@ -20,6 +20,13 @@ private val Light = lightColorScheme(
     onSecondaryContainer = Color(0xFF0B2016),
     background = Color(0xFFF6F8F6),
     surface = Color(0xFFF6F8F6),
+    surfaceVariant = Color(0xFFDDE5DF),
+    onSurfaceVariant = Color(0xFF414943),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF0F4F1),
+    surfaceContainer = Color(0xFFEAF0EC),
+    surfaceContainerHigh = Color(0xFFE4EBE6),
+    surfaceContainerHighest = Color(0xFFDEE6E0),
 )
 
 private val Dark = darkColorScheme(
@@ -29,6 +36,13 @@ private val Dark = darkColorScheme(
     onPrimaryContainer = Color(0xFFA6F2CB),
     secondaryContainer = Color(0xFF344B3F),
     onSecondaryContainer = Color(0xFFD0E8DA),
+    background = Color(0xFF0F1512),
+    surface = Color(0xFF0F1512),
+    surfaceVariant = Color(0xFF404943),
+    surfaceContainerLow = Color(0xFF171D1A),
+    surfaceContainer = Color(0xFF1B211E),
+    surfaceContainerHigh = Color(0xFF252B28),
+    surfaceContainerHighest = Color(0xFF303633),
 )
 
 @Composable

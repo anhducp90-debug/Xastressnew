@@ -16,7 +16,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.chitieu.app.data.Repository
 import com.chitieu.app.data.TxType
+import com.chitieu.app.ui.AppLock
 import com.chitieu.app.ui.AppTheme
+import com.chitieu.app.ui.SettingsScreen
+import com.chitieu.app.ui.VerifyPin
 import com.chitieu.app.ui.DashboardScreen
 import com.chitieu.app.ui.EditScreen
 import com.chitieu.app.ui.HistoryScreen
@@ -25,7 +28,8 @@ import com.chitieu.app.ui.PeriodDetailScreen
 
 sealed interface Screen {
     data object Dashboard : Screen
-    data class Edit(val type: TxType, val txId: Long? = null) : Screen
+    data class Edit(val type: TxType, val txId: Long? = null, val pendingId: Long? = null) : Screen
+    data object Settings : Screen
     data object History : Screen
     data class PeriodDetail(val periodId: Long) : Screen
     data class ImageViewer(val path: String) : Screen
@@ -35,7 +39,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val repo = Repository(applicationContext)
+        val repo = Repository.get(applicationContext)
         setContent {
             AppTheme {
                 val stack = remember { mutableStateListOf<Screen>(Screen.Dashboard) }
@@ -62,17 +66,21 @@ class MainActivity : ComponentActivity() {
                         onAdd = { push(Screen.Edit(it)) },
                         onEdit = { push(Screen.Edit(it.type, it.id)) },
                         onHistory = { push(Screen.History) },
+                        onSettings = { push(Screen.Settings) },
+                        onPending = { push(Screen.Edit(it.type, pendingId = it.id)) },
                         onImage = { push(Screen.ImageViewer(it)) },
                     )
                     is Screen.Edit -> EditScreen(
                         repo = repo,
-                        type = s.type,
+                        initialType = s.type,
                         txId = s.txId,
+                        pendingId = s.pendingId,
                         onDone = pop,
                         onImage = { push(Screen.ImageViewer(it)) },
                     )
                     Screen.History -> HistoryScreen(repo, onBack = pop, onOpen = { push(Screen.PeriodDetail(it)) })
                     is Screen.PeriodDetail -> PeriodDetailScreen(repo, s.periodId, onBack = pop, onImage = { push(Screen.ImageViewer(it)) })
+                    Screen.Settings -> SettingsScreen(onBack = pop)
                     is Screen.ImageViewer -> Unit
                 }
                 }
@@ -80,8 +88,23 @@ class MainActivity : ComponentActivity() {
                     BackHandler { pop() }
                     ImageViewerScreen(viewer.path, onBack = pop)
                 }
+                // Màn hình khoá PIN phủ lên trên cùng, giữ nguyên trạng thái bên dưới.
+                if (AppLock.locked) {
+                    BackHandler { moveTaskToBack(true) }
+                    VerifyPin(title = "WIMM", subtitle = "Nhập mã PIN để mở app", onSuccess = { AppLock.unlock() })
+                }
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppLock.onForeground()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        AppLock.onBackground()
     }
 }

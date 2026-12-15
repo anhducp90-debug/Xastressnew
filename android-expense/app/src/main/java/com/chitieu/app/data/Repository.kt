@@ -9,7 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db", null, 1) {
+private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE periods(
@@ -33,13 +33,48 @@ private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db
                 image_path TEXT)"""
         )
         db.execSQL("CREATE INDEX idx_tx_period ON transactions(period_id)")
+        createPending(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    private fun createPending(db: SQLiteDatabase) {
+        // Giao dịch phát hiện từ thông báo. status: 0 = chờ xác nhận, 1 = đã xử lý (giữ lại để chống trùng)
+        db.execSQL(
+            """CREATE TABLE pending(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                package TEXT NOT NULL,
+                app_label TEXT NOT NULL,
+                type TEXT NOT NULL,
+                amount INTEGER NOT NULL,
+                note TEXT NOT NULL,
+                raw_text TEXT NOT NULL,
+                posted_at INTEGER NOT NULL,
+                status INTEGER NOT NULL DEFAULT 0)"""
+        )
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            // v2: số tiền lưu theo đơn vị 1/100 để hỗ trợ tiền tệ có phần lẻ (USD, EUR...)
+            db.execSQL("UPDATE transactions SET amount = amount * 100")
+            db.execSQL(
+                "UPDATE periods SET carry_in = carry_in * 100, total_income = total_income * 100, " +
+                    "total_expense = total_expense * 100, balance = balance * 100"
+            )
+            createPending(db)
+        }
+    }
 }
 
 /** Toàn bộ dữ liệu lưu cục bộ trên máy (SQLite + ảnh trong bộ nhớ riêng của app). */
 class Repository(private val context: Context) {
+    companion object {
+        @Volatile private var instance: Repository? = null
+        fun get(context: Context): Repository =
+            instance ?: synchronized(this) {
+                instance ?: Repository(context.applicationContext).also { instance = it }
+            }
+    }
+
     private val helper = DbHelper(context.applicationContext)
     private val db get() = helper.writableDatabase
 
@@ -150,6 +185,81 @@ class Repository(private val context: Context) {
         db.rawQuery("SELECT * FROM periods WHERE end_at IS NOT NULL ORDER BY id DESC", null)
             .use { c -> buildList { while (c.moveToNext()) add(c.toPeriod()) } }
     }
+
+    // ---- Giao dịch phát hiện từ thông báo ----
+
+    /**
+     * Ghi nhận một giao dịch đọc được từ thông báo. Bỏ qua nếu trùng thông báo trong 30 phút.
+     * [autoAdd] = true: thêm thẳng vào kỳ hiện tại; ngược lại chờ người dùng xác nhận.
+     * Trả về true nếu có dữ liệu mới.
+     */
+    suspend fun ingest(
+        pkg: String, label: String, parsed: NotificationParser.Result,
+        rawText: String, postedAt: Long, autoAdd: Boolean,
+    ): Boolean = io {
+        db.rawQuery(
+            "SELECT 1 FROM pending WHERE package=? AND raw_text=? AND posted_at>?",
+            arrayOf(pkg, rawText, (postedAt - 30 * 60_000).toString())
+        ).use { if (it.moveToFirst()) return@io false }
+        db.delete("pending", "status=1 AND posted_at<?", arrayOf((postedAt - 7 * 86_400_000L).toString()))
+        db.insert("pending", null, ContentValues().apply {
+            put("package", pkg)
+            put("app_label", label)
+            put("type", parsed.type.name)
+            put("amount", parsed.amount)
+            put("note", parsed.note)
+            put("raw_text", rawText)
+            put("posted_at", postedAt)
+            put("status", if (autoAdd) 1 else 0)
+        })
+        if (autoAdd) {
+            db.insert("transactions", null, ContentValues().apply {
+                put("period_id", ensureOpenPeriod().id)
+                put("type", parsed.type.name)
+                put("amount", parsed.amount)
+                put("note", parsed.note)
+                put("created_at", postedAt)
+            })
+        }
+        true
+    }
+
+    suspend fun pendings(): List<Pending> = io {
+        db.rawQuery("SELECT * FROM pending WHERE status=0 ORDER BY posted_at DESC", null)
+            .use { c -> buildList { while (c.moveToNext()) add(c.toPending()) } }
+    }
+
+    suspend fun pending(id: Long): Pending? = io {
+        db.rawQuery("SELECT * FROM pending WHERE id=?", arrayOf(id.toString())).use {
+            if (it.moveToFirst()) it.toPending() else null
+        }
+    }
+
+    /** Đánh dấu đã xử lý (đã thêm hoặc bỏ qua). */
+    suspend fun resolvePending(id: Long) = io {
+        db.update("pending", ContentValues().apply { put("status", 1) }, "id=?", arrayOf(id.toString()))
+    }
+
+    suspend fun acceptPending(p: Pending) {
+        save(
+            Transaction(
+                periodId = currentPeriod().id, type = p.type, amount = p.amount,
+                note = p.note, createdAt = p.postedAt,
+            )
+        )
+        resolvePending(p.id)
+    }
+
+    private fun Cursor.toPending() = Pending(
+        id = getLong(getColumnIndexOrThrow("id")),
+        packageName = getString(getColumnIndexOrThrow("package")),
+        appLabel = getString(getColumnIndexOrThrow("app_label")),
+        type = TxType.valueOf(getString(getColumnIndexOrThrow("type"))),
+        amount = getLong(getColumnIndexOrThrow("amount")),
+        note = getString(getColumnIndexOrThrow("note")),
+        rawText = getString(getColumnIndexOrThrow("raw_text")),
+        postedAt = getLong(getColumnIndexOrThrow("posted_at")),
+    )
 
     private fun Cursor.toPeriod() = Period(
         id = getLong(getColumnIndexOrThrow("id")),

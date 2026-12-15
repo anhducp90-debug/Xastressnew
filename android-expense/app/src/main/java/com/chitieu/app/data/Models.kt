@@ -2,7 +2,7 @@ package com.chitieu.app.data
 
 enum class TxType { INCOME, EXPENSE }
 
-/** Một khoản thu hoặc chi. Số tiền tính bằng đồng (VND), luôn dương. */
+/** Một khoản thu hoặc chi. Số tiền lưu theo đơn vị 1/100 của tiền tệ (VD 1.000 đ = 100000), luôn dương. */
 data class Transaction(
     val id: Long = 0,
     val periodId: Long,
@@ -39,3 +39,15 @@ data class Summary(
     /** Còn lại = số dư/nợ kỳ trước + tổng thu - tổng chi. */
     val balance: Long get() = period.carryIn + income - expense
 }
+
+/** Giao dịch đọc được từ thông báo, đang chờ xác nhận. */
+data class Pending(
+    val id: Long,
+    val packageName: String,
+    val appLabel: String,
+    val type: TxType,
+    val amount: Long,
+    val note: String,
+    val rawText: String,
+    val postedAt: Long,
+)
