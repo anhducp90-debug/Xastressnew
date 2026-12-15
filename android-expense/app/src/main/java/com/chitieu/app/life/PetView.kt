@@ -221,8 +221,8 @@ fun Pet3D(
     }
     // Vật phẩm có mô hình thật (asset_status khác "export_required") được tải từ gói
     var realItems by remember { mutableStateOf<Map<String, Model>>(emptyMap()) }
-    LaunchedEffect(equipped) {
-        realItems = equipped.mapNotNull { id ->
+    LaunchedEffect(equipped, furniture) {
+        realItems = (equipped + furniture).mapNotNull { id ->
             val item = catalog.item(id)?.takeIf { it.hasRealModel } ?: return@mapNotNull null
             runCatching { id to AssetCache.model(context, item.assetPath) }.getOrNull()
         }.toMap()
@@ -284,29 +284,43 @@ fun buildScene(
         val item = catalog.item(id) ?: continue
         if (id == "outfit_signature_scarf") continue
         val real = realItems[id]
-        if (item.hasRealModel && real != null) objs += SceneObject(attach(real, item.slot, pet), cull = true)
+        if (item.hasRealModel && real != null) objs += SceneObject(attach(real, item.slot, pet, item.category), cull = true)
         else ItemMeshes.wearable(id, pet)?.let { objs += SceneObject(it, cull = false) }
     }
-    for (id in furniture) ItemMeshes.furniture(id, pet.bounds.sizeY)?.let { objs += SceneObject(it, followsPet = false, cull = false) }
+    for (id in furniture) {
+        val item = catalog.item(id)
+        val real = realItems[id]
+        val slot = ItemMeshes.roomSlots[id]
+        if (item != null && item.hasRealModel && real != null && slot != null) {
+            // Nội thất thật: đáy ở y = 0, đặt vào vị trí cố định trong phòng
+            objs += SceneObject(translated(real, slot.first * pet.bounds.sizeY, 0f, slot.second * pet.bounds.sizeY), followsPet = false, cull = true)
+        } else ItemMeshes.furniture(id, pet.bounds.sizeY)?.let { objs += SceneObject(it, followsPet = false, cull = false) }
+    }
     return objs
 }
 
 /** Đặt một mô hình vật phẩm thật (khi gói có file thật) vào điểm gắn của nhân vật. */
-fun attach(item: Model, slot: String, pet: Model): Model {
+fun attach(item: Model, slot: String, pet: Model, category: String = ""): Model {
+    // Quy ước gói v4: gốc toạ độ của vật phẩm là điểm gắn (xem docs/CHATGPT_ASSET_PROMPT.md, Phần 1)
     val head = pet.partBounds("head") ?: pet.bounds
     val body = pet.partBounds("body") ?: pet.bounds
     val collar = pet.partBounds("scarf_collar")
-    val (ax, ay, az) = when (slot) {
-        "head" -> Triple(head.cx, head.maxY, head.cz)
-        "neck" -> Triple(head.cx, collar?.cy ?: head.minY, head.cz)
-        "back", "special" -> Triple(body.cx, body.cy, body.minZ)
+    val eye = pet.partBounds("eye") ?: pet.partBounds("eye_1")
+    val (ax, ay, az) = when {
+        category == "glasses" -> Triple(head.cx, eye?.cy ?: head.cy, head.maxZ)   // giữa hai tròng ↔ ngang mắt, sát mặt
+        slot == "head" -> Triple(head.cx, head.maxY, head.cz)                       // đáy mũ ↔ đỉnh đầu
+        slot == "neck" -> Triple(head.cx, collar?.cy ?: head.minY, head.cz)          // tâm vòng khăn ↔ cổ
+        slot == "back" || slot == "special" -> Triple(body.cx, body.cy, body.minZ)   // mặt gắn ↔ lưng
         else -> Triple(body.cx, body.cy, body.cz)
     }
-    val b = item.bounds
-    val dy = if (slot == "head") ay - b.minY else ay - b.cy
-    val p = item.pos.copyOf()
-    for (i in p.indices step 3) { p[i] += ax - b.cx; p[i + 1] += dy; p[i + 2] += az - b.cz }
-    return Model(p, item.color, item.part, item.partNames)
+    return translated(item, ax, ay, az)
+}
+
+/** Dời mô hình để gốc toạ độ của nó tới (x, y, z). */
+fun translated(m: Model, x: Float, y: Float, z: Float): Model {
+    val p = m.pos.copyOf()
+    for (i in p.indices step 3) { p[i] += x; p[i + 1] += y; p[i + 2] += z }
+    return Model(p, m.color, m.part, m.partNames)
 }
 
 /** Ảnh chân dung 2D (từ gói) — dùng cho danh sách và làm dự phòng khi 3D lỗi. */

@@ -81,4 +81,16 @@ class AssetPackTest {
         assertEquals(0xFFFF0000.toInt(), m.color[0])
         assertEquals(1f, m.bounds.minY, 1e-6f) // áp dụng translation của node
     }
+
+    /** Vật phẩm thật (gói v4) được gắn theo gốc toạ độ: kính ngang mắt, mũ trên đỉnh đầu. */
+    @Test fun realItemsAttachByOrigin() {
+        val pet = Glb.parse(ctx.assets.open(packPath(cat.character("pet_wimmi").stageModels.getValue("baby"))).use { it.readBytes() })
+        val point = com.chitieu.app.life.MeshBuilder().part("p").apply { box(0f, 0f, 0f, 0.02f, 0.02f, 0.02f, -1) }.build()
+        val head = pet.partBounds("head")!!
+        val eye = pet.partBounds("eye")!!
+        val g = com.chitieu.app.life.attach(point, "head", pet, "glasses").bounds
+        assertEquals(eye.cy, g.cy, 1e-3f); assertEquals(head.maxZ, g.cz, 1e-3f)
+        val h = com.chitieu.app.life.attach(point, "head", pet, "hat").bounds
+        assertEquals(head.maxY, h.cy, 1e-3f)
+    }
 }
