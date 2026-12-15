@@ -1,0 +1,55 @@
+# SmartCleaner – Giải phóng ổ C: triệt để
+
+Ứng dụng Windows (WPF, .NET 8) quét toàn bộ ổ đĩa, phân loại **tệp hệ thống (không được xoá) / ứng dụng / rác hệ thống / dữ liệu cá nhân**, sắp xếp dữ liệu cá nhân theo **thời gian mở gần nhất**, và xử lý các "hố đen dung lượng" trên ổ C: mà Disk Cleanup và phần lớn app dọn rác bỏ qua.
+
+Bản phát hành là **một tệp `SmartCleaner.exe` duy nhất** (self-contained, không cần cài .NET), chạy trên Windows 10/11 x64.
+
+## Tính năng
+
+| Tab | Chức năng |
+|---|---|
+| 💽 **Ổ C: & Khắc phục** | Thanh dung lượng ổ C:, phát hiện **dung lượng "vô hình"** (đã dùng − quét được). 11 bản sửa dùng công cụ chính thức của Windows: hiberfil.sys (`powercfg`), Shadow Copies/điểm khôi phục (`vssadmin`), WinSxS (`DISM /StartComponentCleanup [/ResetBase]`), Disk Cleanup nâng cao tự động bật mọi handler (xoá Windows.old, Windows Update Cleanup…), Reserved Storage, **gói MSI mồ côi trong `Windows\Installer`** (đối chiếu MSI API + Registry, chỉ cách ly), Windows Search index bị phình, **nén ổ ảo WSL/Docker `.vhdx`** (`diskpart compact`), CompactOS, Thùng rác, pagefile. Sắp xếp theo dung lượng thu hồi được. |
+| 📊 **Tổng quan** | Dung lượng theo 4 nhóm phân loại, 100 tệp lớn nhất, **gợi ý thông minh**: bộ cài cũ, ISO lâu không dùng, video > 1 năm, tệp > 1 GB không mở 6 tháng, zip đã giải nén, Downloads cũ, `node_modules` bỏ dở, máy ảo Android, bản sao lưu iPhone. |
+| 🗑 **Rác hệ thống** | 19 nhóm quy tắc (Temp, Windows Update, crash dump, CBS log, shader cache, cache trình duyệt – không đụng mật khẩu/cookie, Teams/Discord/Zalo/Spotify, cache npm/pip/NuGet/Gradle…), có mức rủi ro, ngưỡng tuổi tệp, tuỳ chọn tạo điểm khôi phục trước khi dọn. |
+| 👤 **Dữ liệu cá nhân** | Phân loại theo loại tệp, lọc theo "chưa mở trong", dung lượng, tìm kiếm; sắp xếp theo **lần mở gần nhất** (kèm nguồn & độ tin cậy). |
+| 👯 **Trùng lặp** | Kích thước → băm nhanh đầu/cuối → băm toàn bộ xxHash128; tự chọn giữ bản mở gần nhất, chặn xoá hết mọi bản. |
+| 📁 **Thư mục lớn** | Duyệt cây thư mục theo dung lượng; **di chuyển thư mục sang ổ khác + tạo junction** (ứng dụng vẫn chạy bình thường); chuyển Documents/Downloads/Desktop… sang ổ khác bằng `SHSetKnownFolderPath`. |
+| ⚙ **Nhật ký & Cài đặt** | Khôi phục từ vùng cách ly, danh sách loại trừ, nhật ký kiểm toán mọi thao tác. |
+
+### 3 chế độ xử lý
+1. **Cách ly sang ổ khác** (mặc định) – di chuyển sang `D:\SmartCleaner.Quarantine\…`, giải phóng C: ngay và **khôi phục được**.
+2. **Xoá vĩnh viễn**.
+3. **Thùng rác** – lưu ý: Thùng rác nằm trên chính ổ C: nên **chưa giải phóng** dung lượng cho tới khi làm trống.
+
+## Thiết kế kỹ thuật
+
+- **Quét song song theo từng ổ**: SSD dùng 4–16 luồng, HDD dùng 2 luồng (phát hiện qua `IOCTL_STORAGE_QUERY_PROPERTY`). Enumerator dùng `NtQueryDirectoryFile` với bộ đệm 64 KB, lấy thuộc tính/kích thước/thời gian trong cùng một syscall. Có chế độ I/O nền (`THREAD_MODE_BACKGROUND_BEGIN`).
+- **Chỉ mục nén dạng struct-of-arrays**: ~90–100 byte/tệp (kể cả tên); đường dẫn được dựng lại khi cần. 1 triệu tệp ≈ 100 MB RAM.
+- Không đi theo junction/symlink; không đọc tệp OneDrive chỉ-trên-cloud (không kích hoạt tải về) và không tính chúng vào dung lượng.
+- **"Lần mở gần nhất"** = max của: Recent Items (`.lnk`, có parser riêng), Office MRU (registry), NTFS Last Access (*chỉ khi* `NtfsDisableLastAccessUpdate` cho thấy đang bật), ngày sửa/ngày tạo. Hiển thị nguồn để người dùng biết độ tin cậy.
+- **Quy tắc phân loại dạng JSON** (`src/SmartCleaner.Core/Classification/DefaultRules.json`), có thể ghi đè bằng `rules.json` đặt cạnh exe.
+- **Nhiều lớp an toàn khi xoá**: phân loại lại đường dẫn ngay trước khi xoá, chặn các thư mục gốc quan trọng và cha của chúng, kiểm tra kích thước/ngày sửa còn khớp với lúc quét, không xoá reparse point, ghi nhật ký kiểm toán.
+- UI chạy quyền thường; nút "🛡 Chạy quyền Admin" khi cần các bản sửa hệ thống.
+
+## Build
+
+```powershell
+# Trên Windows, cần .NET 8 SDK
+./build.ps1           # => dist\SmartCleaner.exe
+```
+
+Hoặc trên Linux/macOS (cross-compile):
+```bash
+dotnet publish src/SmartCleaner.App/SmartCleaner.App.csproj -c Release -o dist
+```
+
+CI (`.github/workflows/build.yml`) chạy trên `windows-latest`: unit test → smoke test quét ổ C: thật (chỉ phát hiện, không xoá) → publish exe → mở app, bấm Quét, chụp màn hình từng tab → tải lên artifact.
+
+## Cấu trúc
+
+```
+src/SmartCleaner.Core     Lõi: quét, chỉ mục, phân loại, thời gian sử dụng, phân tích, dọn dẹp, bản sửa hệ thống
+src/SmartCleaner.App      Giao diện WPF
+tests/SmartCleaner.Tests  Unit test (xUnit)
+tools/SmartCleaner.Smoke  Smoke test không giao diện trên ổ đĩa thật
+```

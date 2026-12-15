@@ -1,0 +1,51 @@
+name: build
+
+on:
+  push:
+    branches: [ "**" ]
+    tags: [ "v*" ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Unit tests
+        run: dotnet test tests/SmartCleaner.Tests -c Release
+
+      - name: Smoke test on the real C:\ drive (detection only, deletes nothing)
+        shell: pwsh
+        run: dotnet run --project tools/SmartCleaner.Smoke -c Release -- C:\ | Tee-Object -FilePath smoke-report.txt
+
+      - name: Publish single-file exe
+        run: dotnet publish src/SmartCleaner.App/SmartCleaner.App.csproj -c Release -o dist
+
+      - name: UI smoke test (launch, scan, screenshots)
+        shell: pwsh
+        run: ./scripts/ui-smoke.ps1 -Exe dist/SmartCleaner.exe -OutDir ui-shots
+
+      - name: Upload exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartCleaner-win-x64
+          path: dist/SmartCleaner.exe
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-reports
+          path: |
+            smoke-report.txt
+            ui-shots/

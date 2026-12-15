@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "roots": [
+    { "path": "{WINDIR}", "category": "Protected" },
+    { "path": "{SYSTEMDRIVE}\\Recovery", "category": "Protected" },
+    { "path": "{SYSTEMDRIVE}\\Boot", "category": "Protected" },
+    { "path": "{SYSTEMDRIVE}\\EFI", "category": "Protected" },
+    { "path": "{SYSTEMDRIVE}\\$WinREAgent", "category": "Protected" },
+    { "path": "{SYSTEMDRIVE}\\Config.Msi", "category": "Protected" },
+    { "path": "{SYSTEMDRIVE}\\Documents and Settings", "category": "Protected" },
+    { "path": "{PROGRAMFILES}", "category": "Application" },
+    { "path": "{PROGRAMFILESX86}", "category": "Application" },
+    { "path": "{PROGRAMDATA}", "category": "Application" },
+    { "path": "{USERSROOT}", "category": "Application" },
+    { "path": "{USERSROOT}\\Default", "category": "Application" },
+    { "path": "{USERSROOT}\\Default User", "category": "Application" },
+    { "path": "{USERSROOT}\\All Users", "category": "Application" },
+    { "path": "{USERSROOT}\\*", "category": "Personal" },
+    { "path": "{USERSROOT}\\*\\AppData", "category": "Application" },
+    { "path": "{USERSROOT}\\*\\.vscode", "category": "Application" },
+    { "path": "{USERSROOT}\\*\\.nuget", "category": "Application" },
+    { "path": "{USERSROOT}\\*\\.gradle", "category": "Application" },
+    { "path": "{USERSROOT}\\*\\.m2", "category": "Application" },
+    { "path": "{USERSROOT}\\*\\.android", "category": "Application" },
+    { "path": "{USERSROOT}\\*\\.cache", "category": "Application" },
+    { "path": "{USERSROOT}\\*\\.docker", "category": "Application" },
+    { "path": "{USERSROOT}\\*\\anaconda3", "category": "Application" },
+    { "path": "{USERSROOT}\\*\\miniconda3", "category": "Application" },
+    { "path": "{USERSROOT}\\*\\scoop", "category": "Application" }
+  ],
+  "protectedFileNamesAtDriveRoot": [
+    "pagefile.sys", "hiberfil.sys", "swapfile.sys", "bootmgr", "BOOTNXT", "BOOTSECT.BAK",
+    "DumpStack.log", "DumpStack.log.tmp", "autoexec.bat", "config.sys"
+  ],
+  "skipDirNamesAtDriveRoot": [ "$Recycle.Bin", "System Volume Information", "$SysReset", "$GetCurrent" ],
+  "applicationDirNames": [
+    "node_modules", "__pycache__", ".git", ".svn", ".hg", ".venv", "venv", ".tox", ".idea", ".vs",
+    "Program Files", "Program Files (x86)", "SteamLibrary", "steamapps", "WindowsApps", "XboxGames",
+    "Epic Games", "Riot Games", "$RECYCLE.BIN"
+  ],
+  "junk": [
+    {
+      "id": "user-temp", "name": "Tệp tạm của người dùng", "group": "Tệp tạm", "risk": "Low", "defaultChecked": true,
+      "description": "Thư mục %TEMP%. Chỉ xoá tệp cũ hơn 24 giờ; tệp đang được mở sẽ được bỏ qua.",
+      "paths": [ "{TEMP}", "{LOCALAPPDATA}\\Temp" ], "minAgeHours": 24
+    },
+    {
+      "id": "windows-temp", "name": "Tệp tạm của Windows", "group": "Tệp tạm", "risk": "Low", "defaultChecked": true,
+      "description": "C:\\Windows\\Temp (cần quyền Admin). Chỉ xoá tệp cũ hơn 24 giờ.",
+      "paths": [ "{WINDIR}\\Temp" ], "minAgeHours": 24
+    },
+    {
+      "id": "wu-download", "name": "Bộ đệm tải về của Windows Update", "group": "Windows Update", "risk": "Low", "defaultChecked": true,
+      "description": "Các gói cập nhật đã tải. Windows sẽ tự tải lại nếu cần (cần quyền Admin).",
+      "paths": [ "{WINDIR}\\SoftwareDistribution\\Download" ], "minAgeHours": 0
+    },
+    {
+      "id": "delivery-optimization", "name": "Delivery Optimization cache", "group": "Windows Update", "risk": "Low", "defaultChecked": true,
+      "description": "Bộ đệm chia sẻ bản cập nhật ngang hàng (P2P).",
+      "paths": [ "{WINDIR}\\ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache", "{WINDIR}\\SoftwareDistribution\\DeliveryOptimization" ],
+      "minAgeHours": 0
+    },
+    {
+      "id": "crash-dumps", "name": "Tệp crash dump", "group": "Lỗi & nhật ký", "risk": "Low", "defaultChecked": true,
+      "description": "Bản ghi bộ nhớ khi ứng dụng/hệ thống bị lỗi (MEMORY.DMP có thể nặng hàng chục GB).",
+      "paths": [ "{LOCALAPPDATA}\\CrashDumps", "{WINDIR}\\Minidump", "{WINDIR}\\LiveKernelReports" ],
+      "files": [ "{WINDIR}\\MEMORY.DMP" ], "minAgeHours": 0
+    },
+    {
+      "id": "wer", "name": "Báo cáo lỗi Windows (WER)", "group": "Lỗi & nhật ký", "risk": "Low", "defaultChecked": true,
+      "description": "Windows Error Reporting đã lưu trữ hoặc đang chờ gửi.",
+      "paths": [ "{PROGRAMDATA}\\Microsoft\\Windows\\WER\\ReportArchive", "{PROGRAMDATA}\\Microsoft\\Windows\\WER\\ReportQueue", "{PROGRAMDATA}\\Microsoft\\Windows\\WER\\Temp", "{LOCALAPPDATA}\\Microsoft\\Windows\\WER" ],
+      "minAgeHours": 0
+    },
+    {
+      "id": "cbs-logs", "name": "Nhật ký CBS/DISM cũ", "group": "Lỗi & nhật ký", "risk": "Low", "defaultChecked": true,
+      "description": "CbsPersist_*.cab/log có thể phình tới hàng chục GB khi Windows Update lỗi. Chỉ xoá tệp cũ hơn 7 ngày.",
+      "paths": [ "{WINDIR}\\Logs\\CBS", "{WINDIR}\\Logs\\DISM", "{WINDIR}\\Logs\\WindowsUpdate", "{WINDIR}\\Logs\\MoSetup", "{WINDIR}\\Panther" ],
+      "filePatterns": [ "*.log", "*.cab", "*.etl", "*.bak" ], "minAgeHours": 168
+    },
+    {
+      "id": "setup-leftovers", "name": "Tệp nâng cấp Windows còn sót", "group": "Windows", "risk": "Medium", "defaultChecked": false,
+      "description": "$Windows.~BT / $Windows.~WS / ESD từ lần nâng cấp trước. Nên dùng mục \"Windows Disk Cleanup nâng cao\" ở tab Khắc phục ổ C: nếu xoá thất bại.",
+      "paths": [ "{SYSTEMDRIVE}\\$Windows.~BT", "{SYSTEMDRIVE}\\$Windows.~WS", "{SYSTEMDRIVE}\\ESD", "{SYSTEMDRIVE}\\Windows10Upgrade" ],
+      "minAgeHours": 72
+    },
+    {
+      "id": "windows-old", "name": "Bản Windows cũ (Windows.old)", "group": "Windows", "risk": "High", "defaultChecked": false,
+      "description": "Bản cài Windows trước khi nâng cấp. Xoá sẽ mất khả năng quay lại bản cũ. Khuyến nghị dùng \"Windows Disk Cleanup nâng cao\".",
+      "paths": [ "{SYSTEMDRIVE}\\Windows.old" ], "minAgeHours": 0
+    },
+    {
+      "id": "thumb-cache", "name": "Bộ đệm ảnh thu nhỏ (thumbnail)", "group": "Bộ đệm hệ thống", "risk": "Low", "defaultChecked": true,
+      "description": "Explorer sẽ tạo lại. Một số tệp đang bị khoá sẽ được bỏ qua.",
+      "paths": [ "{LOCALAPPDATA}\\Microsoft\\Windows\\Explorer" ], "filePatterns": [ "thumbcache_*.db", "iconcache_*.db" ], "minAgeHours": 0
+    },
+    {
+      "id": "shader-cache", "name": "Shader cache (DirectX/NVIDIA/AMD/Intel)", "group": "Bộ đệm hệ thống", "risk": "Low", "defaultChecked": true,
+      "description": "Bộ đệm đồ hoạ, sẽ được tạo lại khi chạy game/ứng dụng.",
+      "paths": [ "{LOCALAPPDATA}\\D3DSCache", "{LOCALAPPDATA}\\NVIDIA\\DXCache", "{LOCALAPPDATA}\\NVIDIA\\GLCache", "{PROGRAMDATA}\\NVIDIA Corporation\\NV_Cache", "{LOCALAPPDATA}\\AMD\\DxCache", "{LOCALAPPDATA}\\AMD\\DxcCache", "{LOCALAPPDATA}\\AMD\\GLCache", "{LOCALAPPDATA}\\Intel\\ShaderCache", "{PROGRAMFILESX86}\\Steam\\steamapps\\shadercache" ],
+      "minAgeHours": 0
+    },
+    {
+      "id": "driver-installers", "name": "Bộ cài driver đã giải nén", "group": "Bộ đệm hệ thống", "risk": "Low", "defaultChecked": true,
+      "description": "Thư mục giải nén driver NVIDIA/AMD/Intel còn sót lại sau khi cài.",
+      "paths": [ "{SYSTEMDRIVE}\\NVIDIA", "{SYSTEMDRIVE}\\AMD", "{SYSTEMDRIVE}\\Intel\\Logs", "{PROGRAMDATA}\\NVIDIA Corporation\\Downloader", "{PROGRAMDATA}\\NVIDIA Corporation\\NetService", "{PROGRAMFILES}\\NVIDIA Corporation\\Installer2" ],
+      "minAgeHours": 24
+    },
+    {
+      "id": "browser-cache", "name": "Bộ đệm trình duyệt", "group": "Trình duyệt", "risk": "Low", "defaultChecked": true,
+      "description": "Chỉ xoá cache (Chrome, Edge, Brave, Opera, Firefox). KHÔNG đụng tới mật khẩu, cookie, lịch sử, bookmark.",
+      "paths": [
+        "{LOCALAPPDATA}\\Google\\Chrome\\User Data\\*\\Cache", "{LOCALAPPDATA}\\Google\\Chrome\\User Data\\*\\Code Cache", "{LOCALAPPDATA}\\Google\\Chrome\\User Data\\*\\GPUCache", "{LOCALAPPDATA}\\Google\\Chrome\\User Data\\*\\Service Worker\\CacheStorage",
+        "{LOCALAPPDATA}\\Microsoft\\Edge\\User Data\\*\\Cache", "{LOCALAPPDATA}\\Microsoft\\Edge\\User Data\\*\\Code Cache", "{LOCALAPPDATA}\\Microsoft\\Edge\\User Data\\*\\GPUCache", "{LOCALAPPDATA}\\Microsoft\\Edge\\User Data\\*\\Service Worker\\CacheStorage",
+        "{LOCALAPPDATA}\\BraveSoftware\\Brave-Browser\\User Data\\*\\Cache", "{LOCALAPPDATA}\\BraveSoftware\\Brave-Browser\\User Data\\*\\Code Cache",
+        "{LOCALAPPDATA}\\CocCoc\\Browser\\User Data\\*\\Cache", "{LOCALAPPDATA}\\CocCoc\\Browser\\User Data\\*\\Code Cache",
+        "{LOCALAPPDATA}\\Opera Software\\*\\Cache", "{LOCALAPPDATA}\\Mozilla\\Firefox\\Profiles\\*\\cache2"
+      ],
+      "minAgeHours": 0
+    },
+    {
+      "id": "app-cache", "name": "Bộ đệm ứng dụng chat/nhạc", "group": "Ứng dụng", "risk": "Low", "defaultChecked": true,
+      "description": "Cache của Teams, Discord, Slack, Zalo, Spotify… Ứng dụng sẽ tự tải lại. Nên đóng các ứng dụng này trước khi dọn.",
+      "paths": [
+        "{APPDATA}\\Microsoft\\Teams\\Cache", "{APPDATA}\\Microsoft\\Teams\\Service Worker\\CacheStorage", "{APPDATA}\\Microsoft\\Teams\\Code Cache", "{APPDATA}\\Microsoft\\Teams\\GPUCache",
+        "{APPDATA}\\discord\\Cache", "{APPDATA}\\discord\\Code Cache", "{APPDATA}\\discord\\GPUCache",
+        "{APPDATA}\\Slack\\Cache", "{APPDATA}\\Slack\\Code Cache", "{APPDATA}\\Slack\\Service Worker\\CacheStorage",
+        "{APPDATA}\\ZaloPC\\Cache", "{LOCALAPPDATA}\\ZaloPC\\Cache", "{APPDATA}\\Zalo\\Cache", "{APPDATA}\\Zalo\\Code Cache",
+        "{LOCALAPPDATA}\\Spotify\\Data", "{LOCALAPPDATA}\\Spotify\\Storage",
+        "{APPDATA}\\Code\\Cache", "{APPDATA}\\Code\\CachedData", "{APPDATA}\\Code\\CachedExtensionVSIXs"
+      ],
+      "minAgeHours": 0
+    },
+    {
+      "id": "dev-cache", "name": "Bộ đệm công cụ lập trình", "group": "Lập trình", "risk": "Medium", "defaultChecked": false,
+      "description": "npm, yarn, pip, NuGet HTTP cache, Gradle, Maven… Các công cụ sẽ tải lại khi build (mất thời gian và băng thông).",
+      "paths": [
+        "{LOCALAPPDATA}\\npm-cache", "{APPDATA}\\npm-cache", "{LOCALAPPDATA}\\Yarn\\Cache", "{LOCALAPPDATA}\\pnpm-cache", "{LOCALAPPDATA}\\pip\\cache",
+        "{LOCALAPPDATA}\\NuGet\\v3-cache", "{LOCALAPPDATA}\\NuGet\\plugins-cache", "{LOCALAPPDATA}\\Temp\\NuGetScratch",
+        "{USERPROFILE}\\.gradle\\caches", "{USERPROFILE}\\.m2\\repository", "{USERPROFILE}\\.cache\\pip", "{USERPROFILE}\\anaconda3\\pkgs", "{USERPROFILE}\\miniconda3\\pkgs",
+        "{LOCALAPPDATA}\\go-build", "{LOCALAPPDATA}\\Microsoft\\VisualStudio\\Packages\\_Instances"
+      ],
+      "minAgeHours": 0
+    },
+    {
+      "id": "nuget-packages", "name": "Kho gói NuGet toàn cục", "group": "Lập trình", "risk": "Medium", "defaultChecked": false,
+      "description": "%USERPROFILE%\\.nuget\\packages – thường 5–30 GB. dotnet restore sẽ tải lại.",
+      "paths": [ "{USERPROFILE}\\.nuget\\packages" ], "minAgeHours": 0
+    },
+    {
+      "id": "office-cache", "name": "Bộ đệm Office/OneDrive", "group": "Ứng dụng", "risk": "Low", "defaultChecked": true,
+      "description": "Office File Cache và log OneDrive cũ.",
+      "paths": [ "{LOCALAPPDATA}\\Microsoft\\Office\\16.0\\OfficeFileCache", "{LOCALAPPDATA}\\Microsoft\\OneDrive\\logs" ],
+      "minAgeHours": 24
+    },
+    {
+      "id": "defender-history", "name": "Lịch sử quét & bản định nghĩa cũ của Defender", "group": "Bộ đệm hệ thống", "risk": "Low", "defaultChecked": false,
+      "description": "Có thể lên tới vài GB (cần quyền Admin).",
+      "paths": [ "{PROGRAMDATA}\\Microsoft\\Windows Defender\\Scans\\History\\Results", "{PROGRAMDATA}\\Microsoft\\Windows Defender\\Definition Updates\\Backup" ],
+      "minAgeHours": 168
+    }
+  ]
+}
