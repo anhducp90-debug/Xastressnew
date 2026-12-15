@@ -12,8 +12,8 @@ android {
         applicationId = "com.chitieu.app"
         minSdk = 28
         targetSdk = 35
-        versionCode = 5
-        versionName = "4.0"
+        versionCode = 6
+        versionName = "4.1"
     }
 
     buildTypes {
@@ -40,7 +40,22 @@ android {
             }
         }
     }
+    // full: có đọc thông báo ngân hàng; lite: không có (để Play Protect không chặn khi cài ngoài Play Store).
+    // Cùng applicationId và khoá ký nên hai bản cài đè lên nhau, giữ nguyên dữ liệu.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("full") {
+            dimension = "edition"
+            buildConfigField("boolean", "NOTIFICATION_READER", "true")
+        }
+        create("lite") {
+            dimension = "edition"
+            versionNameSuffix = "-lite"
+            buildConfigField("boolean", "NOTIFICATION_READER", "false")
+        }
+    }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 }

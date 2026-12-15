@@ -35,6 +35,11 @@ Wimmi (thú đồng hành) · cấp & XP · nhiệm vụ ngày/tuần dựa trê
 4. Có thể dán thử nội dung một thông báo vào ô **Thử nhận diện** để xem WIMM đọc đúng không.
 
 ## Cài đặt
+Có 2 bản, cùng mã app và khoá ký nên cài đè lên nhau, giữ nguyên dữ liệu:
+- **full** (`./gradlew assembleFullRelease`): đầy đủ, gồm đọc thông báo ngân hàng.
+- **lite** (`./gradlew assembleLiteRelease`): không có dịch vụ đọc thông báo. Dùng khi Google Play Protect chặn cài đặt
+  (Google chặn app cài ngoài Play Store có quyền đọc thông báo ở một số quốc gia).
+
 - Tải APK: tab **Actions** trên GitHub → workflow `android-apk` → artifact `WIMM-apk`.
 - Hoặc tự build (cần JDK 17+ và Android SDK): `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`
 - Yêu cầu Android 9 trở lên. Bản mới cài đè lên bản cũ và giữ nguyên dữ liệu.
@@ -42,4 +47,4 @@ Wimmi (thú đồng hành) · cấp & XP · nhiệm vụ ngày/tuần dựa trê
 APK được ký bằng debug key để dùng cá nhân. **Gỡ app sẽ xoá toàn bộ dữ liệu.**
 
 ## Kiểm thử
-`./gradlew testDebugUnitTest`: tổng thu chi, quyết toán, nâng cấp dữ liệu từ bản 1.0, nhận diện thông báo của nhiều ngân hàng/ví, định dạng tiền tệ.
+`./gradlew testFullDebugUnitTest`: tổng thu chi, quyết toán, nâng cấp dữ liệu từ bản 1.0, nhận diện thông báo của nhiều ngân hàng/ví, định dạng tiền tệ.

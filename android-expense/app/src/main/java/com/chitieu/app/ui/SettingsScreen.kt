@@ -313,6 +313,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                 item { Hint("Đổi đơn vị chỉ đổi cách hiển thị, không quy đổi theo tỷ giá.") }
 
                 // ---------- Đọc thông báo ----------
+                if (com.chitieu.app.BuildConfig.NOTIFICATION_READER) {
                 item { SectionTitle("Tự nhận diện thu/chi từ thông báo") }
                 item {
                     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -457,6 +458,15 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                                 )
                             }
                         }
+                    }
+                }
+                } else {
+                    item { SectionTitle("Tự nhận diện thu/chi từ thông báo") }
+                    item {
+                        Hint(
+                            "Bạn đang dùng bản Lite: không có chức năng đọc thông báo ngân hàng, " +
+                                "để Google Play Protect không chặn khi cài đặt. Mọi chức năng khác giữ nguyên."
+                        )
                     }
                 }
                 item { Spacer(Modifier.height(32.dp)) }
