@@ -26,8 +26,8 @@ android {
         applicationId = "com.chitieu.app"
         minSdk = 28
         targetSdk = 35
-        versionCode = 7
-        versionName = "5.0"
+        versionCode = 8
+        versionName = "5.1"
     }
 
     signingConfigs {

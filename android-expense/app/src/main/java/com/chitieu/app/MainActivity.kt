@@ -1,6 +1,8 @@
 package com.chitieu.app
 
 import android.content.Intent
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -86,6 +88,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         openRequest = screenFor(intent)
+        handleShare(intent)
         val repo = Repository.get(applicationContext)
         setContent {
             AppTheme {
@@ -196,8 +199,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Văn bản được chia sẻ vào WIMM (ví dụ tin nhắn từ Sberbank 900). */
+    private fun handleShare(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+        intent.action = null // không xử lý lại khi xoay màn hình
+        lifecycleScope.launch {
+            val msg = com.chitieu.app.notify.TextImport.import(this@MainActivity, text)
+            android.widget.Toast.makeText(this@MainActivity, msg, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        handleShare(intent)
         screenFor(intent)?.let { openRequest = it }
     }
 

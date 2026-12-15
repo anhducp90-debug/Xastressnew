@@ -146,11 +146,12 @@ class Repository(private val context: Context) {
         db.rawQuery("SELECT * FROM periods WHERE end_at IS NULL ORDER BY id DESC LIMIT 1", null).use {
             if (it.moveToFirst()) return it.toPeriod()
         }
+        val now = System.currentTimeMillis()
         val id = db.insert("periods", null, ContentValues().apply {
-            put("start_at", System.currentTimeMillis())
+            put("start_at", now)
             put("carry_in", 0L)
         })
-        return Period(id, System.currentTimeMillis(), null, 0)
+        return Period(id, now, null, 0)
     }
 
     suspend fun period(id: Long): Period? = io {

@@ -466,9 +466,22 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                     item { SectionTitle("Tự nhận diện thu/chi từ thông báo") }
                     item {
                         Hint(
-                            "Bạn đang dùng bản Lite: không có chức năng đọc thông báo ngân hàng, " +
-                                "để Google Play Protect không chặn khi cài đặt. Mọi chức năng khác giữ nguyên."
+                            "Bản Lite không tự đọc thông báo (để Google Play Protect không chặn khi cài). " +
+                                "Thay vào đó, bạn có thể đưa tin nhắn ngân hàng vào WIMM theo 2 cách:\n" +
+                                "• Trong app Tin nhắn, nhấn giữ tin nhắn của 900 / ngân hàng → Chia sẻ → WIMM.\n" +
+                                "• Sao chép nội dung tin nhắn hoặc thông báo, rồi bấm nút dưới đây.\n" +
+                                "Giao dịch nhận diện được sẽ hiện ở Trang chủ để bạn xác nhận."
                         )
+                    }
+                    item {
+                        val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+                        Button(
+                            onClick = {
+                                val text = clipboard.getText()?.text.orEmpty()
+                                scope.launch { message = com.chitieu.app.notify.TextImport.import(context, text, "Dán") }
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        ) { Text("Dán tin nhắn ngân hàng đã sao chép") }
                     }
                 }
                 item { Spacer(Modifier.height(32.dp)) }
