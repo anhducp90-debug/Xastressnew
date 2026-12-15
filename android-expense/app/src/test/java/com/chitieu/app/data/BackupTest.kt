@@ -28,6 +28,8 @@ class BackupTest {
         repo.settle(carryOver = true)
         repo.save(Transaction(periodId = repo.currentPeriod().id, type = TxType.EXPENSE, amount = 100_00, note = "Метро", createdAt = 3))
         AppSettings.updateCurrency(CURRENCIES.first { it.code == "RUB" })
+        val debtId = repo.saveDebt(Debt(direction = DebtDirection.I_OWE, person = "Олег", amount = 7_000_00, note = "", createdAt = 1, dueAt = 99))
+        repo.addPayment(repo.debt(debtId)!!, 2_000_00, 3, "", recordTransaction = false)
 
         val file = File(ctx.cacheDir, "b.zip")
         val info = Backup.export(ctx, repo, Uri.fromFile(file))
@@ -38,6 +40,7 @@ class BackupTest {
         // Làm thay đổi dữ liệu sau khi sao lưu
         repo.save(Transaction(periodId = repo.currentPeriod().id, type = TxType.EXPENSE, amount = 999_00, note = "x", createdAt = 4))
         img.delete()
+        repo.deleteDebt(debtId)
         AppSettings.updateCurrency(CURRENCIES.first { it.code == "VND" })
 
         assertEquals(3, Backup.inspect(ctx, Uri.fromFile(file)).transactions)
@@ -53,6 +56,10 @@ class BackupTest {
         val withImg = oldTx.single { it.imagePath != null }
         assertTrue(File(withImg.imagePath!!).readBytes().contentEquals(byteArrayOf(1, 2, 3)))
         assertEquals("RUB", AppSettings.currency.code)
+        val d = repo.debts().single()
+        assertEquals("Олег", d.person)
+        assertEquals(5_000_00L, d.remaining)
+        assertEquals(99L, d.dueAt)
     }
 
     @Test

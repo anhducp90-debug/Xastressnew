@@ -1,51 +1,61 @@
 package com.chitieu.app.ui
 
+import android.widget.Toast
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.text.style.TextOverflow
-import com.chitieu.app.data.DataEvents
-import com.chitieu.app.data.Pending
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,16 +64,32 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.chitieu.app.data.DataEvents
+import com.chitieu.app.data.Debt
+import com.chitieu.app.data.DebtDirection
+import com.chitieu.app.data.FinancialHealth
+import com.chitieu.app.data.Pending
 import com.chitieu.app.data.Repository
 import com.chitieu.app.data.Summary
 import com.chitieu.app.data.Transaction
 import com.chitieu.app.data.TxType
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class Sort(val label: String) { NEWEST("Mới nhất"), OLDEST("Cũ nhất"), LARGEST("Số tiền lớn nhất") }
+
 @Composable
 fun DashboardScreen(
     repo: Repository,
@@ -72,133 +98,195 @@ fun DashboardScreen(
     onAdd: (TxType) -> Unit,
     onEdit: (Transaction) -> Unit,
     onHistory: () -> Unit,
-    onSettings: () -> Unit,
+    onReport: () -> Unit,
     onPending: (Pending) -> Unit,
     onImage: (String) -> Unit,
 ) {
+    val c = Wimm.colors
+    val context = LocalContext.current
     var summary by remember { mutableStateOf<Summary?>(null) }
     var txs by remember { mutableStateOf<List<Transaction>>(emptyList()) }
     var pendings by remember { mutableStateOf<List<Pending>>(emptyList()) }
+    var debts by remember { mutableStateOf<List<Debt>>(emptyList()) }
+    var health by remember { mutableStateOf<FinancialHealth.Score?>(null) }
     val external by DataEvents.changes.collectAsState()
     var filter by rememberSaveable { mutableStateOf<TxType?>(null) }
+    var sort by rememberSaveable { mutableStateOf(Sort.NEWEST) }
+    var sortMenu by remember { mutableStateOf(false) }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
     var showSettle by remember { mutableStateOf(false) }
     var settledResult by remember { mutableStateOf<Pair<Summary, Boolean>?>(null) }
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
 
     LaunchedEffect(refreshKey, external) {
         val p = repo.currentPeriod()
         summary = repo.summary(p)
         txs = repo.transactions(p.id)
         pendings = repo.pendings()
+        debts = repo.debts()
+        health = FinancialHealth.load(repo)
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("WIMM", fontWeight = FontWeight.Bold)
-                        Text(
-                            "Where is my money",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onHistory) {
-                        Icon(Icons.Default.History, contentDescription = "Lịch sử quyết toán")
-                    }
-                    IconButton(onClick = onSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = "Cài đặt")
-                    }
-                },
+    Box(Modifier.fillMaxSize().background(c.ivory)) {
+        // Hoạ tiết nền rất nhẹ ở góc trên phải
+        Canvas(Modifier.fillMaxWidth().height(320.dp)) {
+            drawCircle(
+                Brush.radialGradient(listOf(c.emerald.copy(alpha = 0.07f), Color.Transparent), center = Offset(size.width, 0f), radius = size.width * 0.8f),
+                radius = size.width * 0.8f, center = Offset(size.width, 0f),
             )
-        },
-    ) { padding ->
-        val s = summary
+            val p = Path().apply {
+                moveTo(size.width * 0.55f, 0f)
+                quadraticTo(size.width * 0.75f, size.height * 0.35f, size.width, size.height * 0.28f)
+            }
+            drawPath(p, c.emerald.copy(alpha = 0.06f), style = Stroke(1.5.dp.toPx()))
+        }
+
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(bottom = 24.dp),
+            Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 120.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
-                if (s != null) SummaryCard(s)
-            }
-            item {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Button(
-                        onClick = { onAdd(TxType.INCOME) },
-                        modifier = Modifier.weight(1f).height(52.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = IncomeColor),
-                    ) {
-                        Icon(Icons.Default.Add, null)
-                        Spacer(Modifier.width(4.dp))
-                        Text("Thu")
+                Column(Modifier.statusBarsPadding().padding(top = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        WimmLogo(50.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("WIMM", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp), color = c.emeraldDeep.takeIf { c == LightWimm } ?: c.ink)
+                            Text("Where Is My Money", style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
+                        }
+                        IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
+                            Icon(Icons.Outlined.Search, "Tìm kiếm", tint = c.ink)
+                        }
+                        Box {
+                            IconButton(onClick = {
+                                if (pendings.isNotEmpty()) scope.launch { listState.animateScrollToItem(3) }
+                                else Toast.makeText(context, "Không có giao dịch mới từ thông báo", Toast.LENGTH_SHORT).show()
+                            }) { Icon(Icons.Outlined.Notifications, "Thông báo", tint = c.ink) }
+                            if (pendings.isNotEmpty()) {
+                                Box(
+                                    Modifier.align(Alignment.TopEnd).offset((-10).dp, 10.dp).size(9.dp)
+                                        .clip(CircleShape).background(c.gold).border(1.5.dp, c.ivory, CircleShape)
+                                )
+                            }
+                        }
                     }
-                    Button(
-                        onClick = { onAdd(TxType.EXPENSE) },
-                        modifier = Modifier.weight(1f).height(52.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = ExpenseColor),
-                    ) {
-                        Icon(Icons.Default.Remove, null)
-                        Spacer(Modifier.width(4.dp))
-                        Text("Chi")
-                    }
-                    FilledTonalButton(
-                        onClick = { showSettle = true },
-                        modifier = Modifier.weight(1.3f).height(52.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                    ) {
-                        Icon(Icons.Default.TaskAlt, null)
-                        Spacer(Modifier.width(4.dp))
-                        Text("Quyết toán", maxLines = 1)
-                    }
-                }
-            }
-            if (pendings.isNotEmpty()) {
-                item {
-                    PendingCard(
-                        pendings,
-                        onOpen = onPending,
-                        onAccept = { p -> scope.launch { repo.acceptPending(p); onRefresh() } },
-                        onDismiss = { p -> scope.launch { repo.resolvePending(p.id); onRefresh() } },
-                    )
-                }
-            }
-            item {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilterChip(filter == null, { filter = null }, label = { Text("Tất cả") })
-                    FilterChip(filter == TxType.INCOME, { filter = TxType.INCOME }, label = { Text("Thu") })
-                    FilterChip(filter == TxType.EXPENSE, { filter = TxType.EXPENSE }, label = { Text("Chi") })
-                }
-            }
-            val shown = if (filter == null) txs else txs.filter { it.type == filter }
-            if (shown.isEmpty()) {
-                item {
+                    Spacer(Modifier.height(18.dp))
+                    Text("Quản lý chi tiêu", style = MaterialTheme.typography.headlineLarge, color = c.ink)
                     Text(
-                        "Chưa có giao dịch nào trong kỳ này.\nBấm \"Thu\" hoặc \"Chi\" để thêm.",
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
+                        "Theo dõi dòng tiền  •  Kiểm soát chi tiêu",
+                        style = MaterialTheme.typography.bodyMedium, color = c.inkMuted,
                     )
+                    if (searching) {
+                        Spacer(Modifier.height(12.dp))
+                        OutlinedTextField(
+                            query, { query = it },
+                            placeholder = { Text("Tìm theo nội dung giao dịch") },
+                            leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
-            items(shown, key = { it.id }) { tx ->
-                TxRow(tx, onClick = { onEdit(tx) }, onImageClick = onImage)
-                HorizontalDivider(Modifier.padding(start = 68.dp))
+            item { summary?.let { HeroCard(it, onHistory) } }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ActionButton(
+                        "Thu", Icons.Default.Add, Brush.linearGradient(listOf(c.forest, c.emeraldDeep)), Color.White,
+                        Modifier.weight(1f), elevated = true,
+                    ) { onAdd(TxType.INCOME) }
+                    ActionButton("Chi", Icons.Default.Remove, Brush.linearGradient(listOf(c.expenseSoft, c.expenseSoft)), c.expense, Modifier.weight(1f)) {
+                        onAdd(TxType.EXPENSE)
+                    }
+                    ActionButton("Quyết toán", Icons.Default.TaskAlt, Brush.linearGradient(listOf(c.goldSoft, c.goldSoft)), c.goldDeep, Modifier.weight(1.25f)) {
+                        showSettle = true
+                    }
+                }
             }
+            item {
+                if (pendings.isNotEmpty()) PendingCard(
+                    pendings,
+                    onOpen = onPending,
+                    onAccept = { p -> scope.launch { repo.acceptPending(p); onRefresh() } },
+                    onDismiss = { p -> scope.launch { repo.resolvePending(p.id); onRefresh() } },
+                )
+            }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip("Tất cả", filter == null) { filter = null }
+                    Chip("Thu", filter == TxType.INCOME) { filter = TxType.INCOME }
+                    Chip("Chi", filter == TxType.EXPENSE) { filter = TxType.EXPENSE }
+                    Spacer(Modifier.weight(1f))
+                    Box {
+                        Box(
+                            Modifier.size(44.dp).shadow(6.dp, RoundedCornerShape(14.dp), spotColor = c.shadow.copy(alpha = 0.12f))
+                                .clip(RoundedCornerShape(14.dp)).background(c.card).clickable { sortMenu = true },
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Default.Tune, "Sắp xếp", tint = c.ink) }
+                        DropdownMenu(sortMenu, { sortMenu = false }) {
+                            Sort.entries.forEach { s ->
+                                DropdownMenuItem(
+                                    text = { Text(s.label, fontWeight = if (s == sort) FontWeight.Bold else FontWeight.Normal) },
+                                    onClick = { sort = s; sortMenu = false },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            val filtered = txs
+                .filter { filter == null || it.type == filter }
+                .filter { query.isBlank() || it.note.contains(query.trim(), ignoreCase = true) }
+                .let { l ->
+                    when (sort) {
+                        Sort.NEWEST -> l
+                        Sort.OLDEST -> l.reversed()
+                        Sort.LARGEST -> l.sortedByDescending { it.amount }
+                    }
+                }
+            val shown = if (showAll || query.isNotBlank()) filtered else filtered.take(5)
+            item {
+                SectionHeader(
+                    "Giao dịch gần đây",
+                    action = if (filtered.size > 5 && query.isBlank()) (if (showAll) "Thu gọn" else "Xem tất cả") else null,
+                    onAction = { showAll = !showAll },
+                )
+            }
+            item {
+                if (shown.isEmpty()) {
+                    PremiumCard(Modifier.fillMaxWidth(), padding = 24.dp) {
+                        Text(
+                            if (query.isNotBlank()) "Không tìm thấy giao dịch phù hợp."
+                            else "Chưa có giao dịch nào trong kỳ này.\nBấm \"Thu\" hoặc \"Chi\" để thêm.",
+                            style = MaterialTheme.typography.bodyMedium, color = c.inkMuted,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                } else {
+                    PremiumCard(Modifier.fillMaxWidth()) {
+                        shown.forEachIndexed { i, tx ->
+                            if (i > 0) HorizontalDivider(color = c.outline, modifier = Modifier.padding(start = 76.dp))
+                            TxRow(tx, onClick = { onEdit(tx) }, onImageClick = onImage)
+                        }
+                    }
+                }
+            }
+            item { summary?.let { SpendingCard(it, onReport) } }
+            item { health?.let { HealthChip(it, onReport) } }
         }
     }
 
     if (showSettle && summary != null) {
         SettleDialog(
             summary = summary!!,
+            debts = debts,
             onDismiss = { showSettle = false },
             onConfirm = { carry ->
                 showSettle = false
@@ -210,7 +298,6 @@ fun DashboardScreen(
             },
         )
     }
-
     settledResult?.let { (s, carry) ->
         AlertDialog(
             onDismissRequest = { settledResult = null },
@@ -221,10 +308,189 @@ fun DashboardScreen(
                     when {
                         carry && s.balance < 0 -> "Đã ghi nợ ${money(-s.balance)} sang kỳ mới."
                         carry && s.balance > 0 -> "Đã chuyển số dư ${money(s.balance)} sang kỳ mới."
-                        else -> "Kỳ mới bắt đầu từ 0 đ."
+                        else -> "Kỳ mới bắt đầu từ ${money(0)}."
                     }
                 )
             },
+        )
+    }
+}
+
+// ------------------------------------------------------------ Thẻ số dư
+
+@Composable
+private fun HeroCard(s: Summary, onHistory: () -> Unit) {
+    val c = Wimm.colors
+    val shape = RoundedCornerShape(28.dp)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .shadow(18.dp, shape, ambientColor = c.shadow.copy(alpha = 0.2f), spotColor = c.shadow.copy(alpha = 0.35f))
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(c.emeraldDeep, c.forest), start = Offset.Zero, end = Offset(900f, 700f)))
+    ) {
+        // Ánh sáng và đường cong mềm
+        Canvas(Modifier.matchParentSize()) {
+            drawCircle(
+                Brush.radialGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), center = Offset(size.width * 0.85f, size.height * 0.2f), radius = size.width * 0.55f),
+                radius = size.width * 0.55f, center = Offset(size.width * 0.85f, size.height * 0.2f),
+            )
+            val p = Path().apply {
+                moveTo(0f, size.height * 0.62f)
+                cubicTo(size.width * 0.3f, size.height * 0.45f, size.width * 0.6f, size.height * 0.75f, size.width, size.height * 0.5f)
+            }
+            drawPath(p, Color.White.copy(alpha = 0.06f), style = Stroke(1.5.dp.toPx()))
+        }
+        WalletIllustration(Modifier.align(Alignment.TopEnd).padding(top = 30.dp, end = 8.dp).size(width = 128.dp, height = 104.dp))
+        Column(Modifier.padding(20.dp)) {
+            Row(
+                Modifier.clip(CircleShape).clickable(onClick = onHistory).padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Default.CalendarMonth, null, tint = c.onHero, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Kỳ hiện tại · từ ${date(s.period.startAt)}", style = MaterialTheme.typography.labelLarge, color = c.onHero)
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(22.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.KeyboardArrowDown, "Lịch sử quyết toán", tint = c.onHero, modifier = Modifier.size(16.dp))
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("Số tiền còn lại", style = MaterialTheme.typography.bodyMedium, color = c.onHeroMuted)
+            val text = money(s.balance)
+            Text(
+                text,
+                style = MoneyStyle.copy(
+                    fontSize = when {
+                        text.length > 15 -> 24.sp
+                        text.length > 12 -> 28.sp
+                        else -> 34.sp
+                    },
+                    fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp,
+                ),
+                color = c.onHero, maxLines = 1, softWrap = false,
+                modifier = Modifier.fillMaxWidth(0.64f),
+            )
+            if (s.balance < 0) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Đang âm (nợ)", style = MaterialTheme.typography.labelMedium, color = Color(0xFFB0443C),
+                    modifier = Modifier.clip(CircleShape).background(Color(0xFFFBE3DF)).padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+            }
+            if (s.period.carryIn != 0L) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    (if (s.period.carryIn < 0) "Gồm nợ kỳ trước " else "Gồm dư kỳ trước ") + signedMoney(s.period.carryIn),
+                    style = MaterialTheme.typography.bodySmall, color = c.onHeroMuted,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider(color = Color.White.copy(alpha = 0.16f))
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                HeroTotal("Tổng thu", s.income, Icons.Default.ArrowUpward, Color(0xFF2F9A6F), Modifier.weight(1f))
+                Box(Modifier.width(1.dp).height(40.dp).background(Color.White.copy(alpha = 0.16f)))
+                Spacer(Modifier.width(16.dp))
+                HeroTotal("Tổng chi", s.expense, Icons.Default.ArrowDownward, Color(0xFFD9675F), Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroTotal(label: String, amount: Long, icon: ImageVector, circle: Color, modifier: Modifier) {
+    val c = Wimm.colors
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(38.dp).shadow(4.dp, CircleShape).clip(CircleShape)
+                .background(Brush.linearGradient(listOf(circle.copy(alpha = 0.85f), circle))),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = c.onHeroMuted)
+            Text(money(amount), style = MoneyStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold), color = c.onHero, maxLines = 1)
+        }
+    }
+}
+
+// ------------------------------------------------------------ Nút & chip
+
+@Composable
+private fun ActionButton(
+    label: String, icon: ImageVector, bg: Brush, fg: Color, modifier: Modifier,
+    elevated: Boolean = false, onClick: () -> Unit,
+) {
+    val c = Wimm.colors
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        modifier
+            .height(56.dp)
+            .then(if (elevated) Modifier.shadow(10.dp, shape, spotColor = c.shadow.copy(alpha = 0.3f)) else Modifier)
+            .clip(shape)
+            .background(bg)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = 1)
+    }
+}
+
+@Composable
+private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val c = Wimm.colors
+    Text(
+        label,
+        style = MaterialTheme.typography.labelLarge,
+        color = if (selected) Color.White else c.ink,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(if (selected) c.emeraldDeep else c.card)
+            .border(1.dp, if (selected) c.emeraldDeep else c.outline, CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+    )
+}
+
+// ------------------------------------------------------------ Danh sách giao dịch
+
+@Composable
+fun TxRow(tx: Transaction, onClick: () -> Unit, onImageClick: (String) -> Unit) {
+    val c = Wimm.colors
+    val income = tx.type == TxType.INCOME
+    val cat = categoryOf(tx.type, tx.note)
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconBadge(cat.icon, if (income) c.income else c.expense, if (income) c.emeraldSoft else c.expenseSoft)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                tx.note.ifBlank { cat.label }, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${time(tx.createdAt)} · ${date(tx.createdAt)}", style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
+                tx.imagePath?.let { path ->
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        Icons.AutoMirrored.Filled.ReceiptLong, "Xem ảnh hóa đơn", tint = c.gold,
+                        modifier = Modifier.size(16.dp).clickable { onImageClick(path) },
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            (if (income) "+" else "-") + money(tx.amount),
+            style = MoneyStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+            color = if (income) c.income else c.expense,
         )
     }
 }
@@ -236,135 +502,147 @@ private fun PendingCard(
     onAccept: (Pending) -> Unit,
     onDismiss: (Pending) -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Column(Modifier.padding(vertical = 8.dp)) {
+    val c = Wimm.colors
+    PremiumCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.background(c.goldSoft.copy(alpha = 0.5f)).padding(vertical = 10.dp)) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.NotificationsActive, null, tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Default.NotificationsActive, null, tint = c.gold)
                 Spacer(Modifier.width(8.dp))
-                Text("Phát hiện từ thông báo (${items.size})", fontWeight = FontWeight.SemiBold)
+                Text("Phát hiện từ thông báo (${items.size})", style = MaterialTheme.typography.titleSmall, color = c.ink)
             }
             Text(
-                "Bấm ✓ để thêm, ✕ để bỏ qua, hoặc chạm vào để sửa trước khi thêm.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                "✓ thêm · ✕ bỏ qua · chạm để sửa trước khi thêm",
+                style = MaterialTheme.typography.bodySmall, color = c.inkMuted,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
             items.forEach { p ->
                 val income = p.type == TxType.INCOME
                 Row(
-                    Modifier.fillMaxWidth().clickable { onOpen(p) }.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                    Modifier.fillMaxWidth().clickable { onOpen(p) }.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             (if (income) "+" else "-") + money(p.amount),
-                            color = if (income) IncomeColor else ExpenseColor,
-                            fontWeight = FontWeight.SemiBold,
+                            style = MoneyStyle.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp),
+                            color = if (income) c.income else c.expense,
                         )
-                        Text(p.note, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            "${p.appLabel} · ${dateTime(p.postedAt)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Text(p.note, style = MaterialTheme.typography.bodyMedium, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("${p.appLabel} · ${dateTime(p.postedAt)}", style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
                     }
-                    IconButton(onClick = { onAccept(p) }) { Icon(Icons.Default.Check, "Thêm", tint = IncomeColor) }
-                    IconButton(onClick = { onDismiss(p) }) { Icon(Icons.Default.Close, "Bỏ qua") }
+                    IconButton(onClick = { onAccept(p) }) { Icon(Icons.Default.Check, "Thêm", tint = c.income) }
+                    IconButton(onClick = { onDismiss(p) }) { Icon(Icons.Default.Close, "Bỏ qua", tint = c.inkMuted) }
                 }
             }
         }
     }
 }
 
+// ------------------------------------------------------------ Tình hình chi tiêu
+
 @Composable
-private fun SummaryCard(s: Summary) {
-    Card(
-        Modifier.fillMaxWidth().padding(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-    ) {
-        Column(Modifier.padding(20.dp)) {
+private fun SpendingCard(s: Summary, onReport: () -> Unit) {
+    val c = Wimm.colors
+    val base = s.income + maxOf(s.period.carryIn, 0)
+    PremiumCard(Modifier.fillMaxWidth(), padding = 18.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.BarChart, null, tint = c.emerald)
+            Spacer(Modifier.width(10.dp))
+            Text("Tình hình chi tiêu kỳ này", style = MaterialTheme.typography.titleMedium, color = c.ink, modifier = Modifier.weight(1f))
             Text(
-                "Kỳ hiện tại · từ ${date(s.period.startAt)}",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                "Chi tiết  ›", style = MaterialTheme.typography.labelMedium, color = c.inkMuted,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onReport).padding(4.dp),
             )
-            Spacer(Modifier.height(8.dp))
-            Text("Số tiền còn lại", style = MaterialTheme.typography.bodyMedium)
+        }
+        Spacer(Modifier.height(14.dp))
+        if (base <= 0) {
             Text(
-                money(s.balance),
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = if (s.balance < 0) ExpenseColor else MaterialTheme.colorScheme.onPrimaryContainer,
+                if (s.expense > 0) "Đã chi ${money(s.expense)} · chưa có khoản thu trong kỳ" else "Chưa có thu chi trong kỳ này",
+                style = MaterialTheme.typography.bodyMedium, color = c.inkMuted,
             )
-            if (s.balance < 0) {
-                Text("Đang âm (nợ)", color = ExpenseColor, style = MaterialTheme.typography.bodySmall)
-            }
-            Spacer(Modifier.height(12.dp))
-            if (s.period.carryIn != 0L) {
-                SummaryLine(
-                    if (s.period.carryIn < 0) "Nợ kỳ trước" else "Dư kỳ trước",
-                    signedMoney(s.period.carryIn),
-                    if (s.period.carryIn < 0) ExpenseColor else IncomeColor,
+            return@PremiumCard
+        }
+        val ratio = s.expense.toFloat() / base
+        val over = ratio > 1f
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).height(12.dp).clip(CircleShape).background(if (over) c.expenseSoft else c.outline)) {
+                Box(
+                    Modifier.fillMaxWidth(if (over) 1f / ratio else ratio).fillMaxHeight().clip(CircleShape)
+                        .background(Brush.horizontalGradient(listOf(c.forest, c.emeraldDeep)))
                 )
             }
-            SummaryLine("Tổng thu", money(s.income), IncomeColor)
-            SummaryLine("Tổng chi", money(s.expense), ExpenseColor)
+            Spacer(Modifier.width(14.dp))
+            Text(
+                "%.1f%%".format(ratio * 100).replace('.', ','),
+                style = MoneyStyle.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold),
+                color = if (over) c.expense else c.emerald,
+            )
         }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Đã chi ${money(s.expense)} / Tổng thu ${money(base)}",
+            style = MaterialTheme.typography.bodyMedium, color = c.inkMuted,
+        )
     }
 }
 
+// ------------------------------------------------------------ Quyết toán
+
 @Composable
-private fun SettleDialog(summary: Summary, onDismiss: () -> Unit, onConfirm: (carry: Boolean) -> Unit) {
+private fun SettleDialog(summary: Summary, debts: List<Debt>, onDismiss: () -> Unit, onConfirm: (carry: Boolean) -> Unit) {
+    val c = Wimm.colors
     val b = summary.balance
+    val owedToMe = debts.filter { it.direction == DebtDirection.OWED_TO_ME && !it.settled }.sumOf { it.remaining }
+    val iOwe = debts.filter { it.direction == DebtDirection.I_OWE && !it.settled }.sumOf { it.remaining }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Quyết toán kỳ này") },
         text = {
             Column {
-                Text(
-                    "Từ ${date(summary.period.startAt)} đến hôm nay",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(8.dp))
+                Text("Từ ${date(summary.period.startAt)} đến hôm nay", style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
+                Spacer(Modifier.height(10.dp))
                 if (summary.period.carryIn != 0L) {
-                    SummaryLine(
-                        if (summary.period.carryIn < 0) "Nợ kỳ trước" else "Dư kỳ trước",
-                        signedMoney(summary.period.carryIn),
-                    )
+                    SummaryLine(if (summary.period.carryIn < 0) "Nợ kỳ trước" else "Dư kỳ trước", signedMoney(summary.period.carryIn))
                 }
-                SummaryLine("Tổng thu", money(summary.income), IncomeColor)
-                SummaryLine("Tổng chi", money(summary.expense), ExpenseColor)
-                HorizontalDivider(Modifier.padding(vertical = 6.dp))
-                SummaryLine(
-                    if (b < 0) "Còn lại (âm)" else "Còn lại",
-                    money(b),
-                    if (b < 0) ExpenseColor else IncomeColor,
-                    bold = true,
-                )
-                Spacer(Modifier.height(12.dp))
+                SummaryLine("Tổng thu", money(summary.income), c.income)
+                SummaryLine("Tổng chi", money(summary.expense), c.expense)
+                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = c.outline)
+                SummaryLine(if (b < 0) "Còn lại (âm)" else "Còn lại", money(b), if (b < 0) c.expense else c.income, bold = true)
+                if (owedToMe > 0 || iOwe > 0) {
+                    Spacer(Modifier.height(10.dp))
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.goldSoft).padding(10.dp)) {
+                        Text("Sổ nợ", style = MaterialTheme.typography.labelLarge, color = c.goldDeep)
+                        if (owedToMe > 0) Text("Người khác còn nợ bạn ${money(owedToMe)}", style = MaterialTheme.typography.bodySmall, color = c.ink)
+                        if (iOwe > 0) Text("Bạn còn nợ ${money(iOwe)}", style = MaterialTheme.typography.bodySmall, color = c.ink)
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
                 Text(
                     when {
                         b < 0 -> "Bạn có muốn ghi nợ ${money(-b)} sang kỳ sau không?"
                         b > 0 -> "Bạn có muốn chuyển số dư ${money(b)} sang kỳ sau không?"
-                        else -> "Số dư bằng 0. Kỳ sau sẽ bắt đầu từ 0 đ."
-                    }
+                        else -> "Số dư bằng 0. Kỳ sau sẽ bắt đầu từ ${money(0)}."
+                    },
+                    style = MaterialTheme.typography.bodyLarge,
                 )
                 Spacer(Modifier.height(16.dp))
                 if (b != 0L) {
-                    Button(onClick = { onConfirm(true) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (b < 0) "Có, ghi nợ sang kỳ sau" else "Có, chuyển sang kỳ sau")
-                    }
-                    OutlinedButton(onClick = { onConfirm(false) }, modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        onClick = { onConfirm(true) }, modifier = Modifier.fillMaxWidth().height(50.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.emeraldDeep),
+                    ) { Text(if (b < 0) "Có, ghi nợ sang kỳ sau" else "Có, chuyển sang kỳ sau") }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = { onConfirm(false) }, modifier = Modifier.fillMaxWidth().height(50.dp)) {
                         Text("Không, bắt đầu lại từ 0")
                     }
                 } else {
-                    Button(onClick = { onConfirm(false) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Quyết toán")
-                    }
+                    Button(
+                        onClick = { onConfirm(false) }, modifier = Modifier.fillMaxWidth().height(50.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.emeraldDeep),
+                    ) { Text("Quyết toán") }
                 }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    TextButton(onClick = onDismiss) { Text("Hủy") }
+                    TextButton(onClick = onDismiss) { Text("Hủy", color = c.inkMuted) }
                 }
             }
         },

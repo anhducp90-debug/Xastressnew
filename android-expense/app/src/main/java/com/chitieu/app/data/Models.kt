@@ -51,3 +51,23 @@ data class Pending(
     val rawText: String,
     val postedAt: Long,
 )
+
+enum class DebtDirection { OWED_TO_ME, I_OWE }
+
+/** Khoản nợ: [amount] là số gốc, [paid] là tổng đã trả. */
+data class Debt(
+    val id: Long = 0,
+    val direction: DebtDirection,
+    val person: String,
+    val amount: Long,
+    val note: String,
+    val createdAt: Long,
+    val dueAt: Long?,
+    val paid: Long = 0,
+) {
+    val remaining: Long get() = (amount - paid).coerceAtLeast(0)
+    val settled: Boolean get() = paid >= amount
+    fun overdue(now: Long = System.currentTimeMillis()) = !settled && dueAt != null && dueAt < now
+}
+
+data class DebtPayment(val id: Long, val debtId: Long, val amount: Long, val paidAt: Long, val note: String)

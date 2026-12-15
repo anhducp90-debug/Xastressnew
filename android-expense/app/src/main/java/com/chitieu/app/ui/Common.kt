@@ -62,64 +62,6 @@ fun LocalImage(
 }
 
 @Composable
-fun TxRow(tx: Transaction, onClick: () -> Unit, onImageClick: (String) -> Unit) {
-    val income = tx.type == TxType.INCOME
-    val color = if (income) IncomeColor else ExpenseColor
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(color.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                if (income) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
-                contentDescription = null,
-                tint = color,
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                tx.note.ifBlank { if (income) "Khoản thu" else "Khoản chi" },
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                dateTime(tx.createdAt),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        tx.imagePath?.let { path ->
-            Spacer(Modifier.width(8.dp))
-            LocalImage(
-                path,
-                Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable { onImageClick(path) },
-                reqSize = 120,
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Text(
-            (if (income) "+" else "-") + money(tx.amount),
-            color = color,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
-}
-
-@Composable
 fun SummaryLine(label: String, value: String, color: androidx.compose.ui.graphics.Color? = null, bold: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, style = MaterialTheme.typography.bodyLarge)

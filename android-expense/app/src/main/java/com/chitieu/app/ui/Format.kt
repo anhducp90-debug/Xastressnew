@@ -44,7 +44,8 @@ fun groupDigits(n: Long, sep: Char = '.'): String {
 /** [minor] là số tiền theo đơn vị 1/100. */
 fun money(minor: Long, c: CurrencyDef = AppSettings.currency): String {
     val a = abs(minor)
-    val body = if (c.decimals == 0) {
+    // Số chẵn không hiện phần lẻ ("54 070 ₽" thay vì "54 070,00 ₽"), giống app ngân hàng
+    val body = if (c.decimals == 0 || a % 100 == 0L) {
         groupDigits((a + 50) / 100, c.group)
     } else {
         groupDigits(a / 100, c.group) + c.decimalSep + (a % 100).toString().padStart(2, '0')

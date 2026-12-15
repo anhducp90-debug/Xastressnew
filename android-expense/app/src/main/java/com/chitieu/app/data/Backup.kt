@@ -12,7 +12,7 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
- * Sao lưu thành 1 file .zip: data.json (kỳ, giao dịch, cài đặt) + thư mục bills/ (ảnh hóa đơn).
+ * Sao lưu thành 1 file .zip: data.json (kỳ, giao dịch, sổ nợ, cài đặt) + thư mục bills/ (ảnh hóa đơn).
  * Mã PIN không được sao lưu.
  */
 object Backup {
@@ -29,6 +29,8 @@ object Backup {
             .put("app", "WIMM").put("format", FORMAT).put("createdAt", now).put("amountUnit", 100)
             .put("periods", data.getJSONArray("periods"))
             .put("transactions", data.getJSONArray("transactions"))
+            .put("debts", data.getJSONArray("debts"))
+            .put("debtPayments", data.getJSONArray("debtPayments"))
             .put("settings", JSONObject()
                 .put("currency", AppSettings.currency.code)
                 .put("autoAdd", AppSettings.autoAdd)

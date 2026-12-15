@@ -15,6 +15,7 @@ class FormatTest {
         assertEquals("-300.000 đ", money(-300_000_00, vnd))
         assertEquals("$1,234.50", money(1_234_50, usd))
         assertEquals("1.234,05 €", money(1_234_05, eur))
+        assertEquals("$12", money(12_00, usd))
         val rub = CURRENCIES.first { it.code == "RUB" }
         assertEquals("12\u00A0345,67 ₽", money(12_345_67, rub))
     }

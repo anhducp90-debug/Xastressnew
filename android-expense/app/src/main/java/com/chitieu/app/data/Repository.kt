@@ -11,7 +11,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db", null, 2) {
+private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db", null, 3) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE periods(
@@ -36,6 +36,30 @@ private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db
         )
         db.execSQL("CREATE INDEX idx_tx_period ON transactions(period_id)")
         createPending(db)
+        createDebts(db)
+    }
+
+    private fun createDebts(db: SQLiteDatabase) {
+        // direction: OWED_TO_ME (người khác nợ mình) | I_OWE (mình nợ người khác)
+        db.execSQL(
+            """CREATE TABLE debts(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                direction TEXT NOT NULL,
+                person TEXT NOT NULL,
+                amount INTEGER NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL,
+                due_at INTEGER)"""
+        )
+        db.execSQL(
+            """CREATE TABLE debt_payments(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                debt_id INTEGER NOT NULL REFERENCES debts(id),
+                amount INTEGER NOT NULL,
+                paid_at INTEGER NOT NULL,
+                note TEXT NOT NULL DEFAULT '')"""
+        )
+        db.execSQL("CREATE INDEX idx_payment_debt ON debt_payments(debt_id)")
     }
 
     private fun createPending(db: SQLiteDatabase) {
@@ -64,6 +88,7 @@ private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db
             )
             createPending(db)
         }
+        if (oldVersion < 3) createDebts(db)
     }
 }
 
@@ -252,6 +277,148 @@ class Repository(private val context: Context) {
         resolvePending(p.id)
     }
 
+    // ---- Báo cáo theo thời gian (không phụ thuộc kỳ quyết toán) ----
+
+    /** Giao dịch có thời điểm trong [from, to). */
+    suspend fun transactionsBetween(from: Long, to: Long): List<Transaction> = io {
+        db.rawQuery(
+            "SELECT * FROM transactions WHERE created_at>=? AND created_at<? ORDER BY created_at DESC, id DESC",
+            arrayOf(from.toString(), to.toString())
+        ).use { c -> buildList { while (c.moveToNext()) add(c.toTx()) } }
+    }
+
+    /** Tổng thu − tổng chi của mọi giao dịch trước thời điểm [to]. */
+    suspend fun netBefore(to: Long): Long = io {
+        db.rawQuery(
+            "SELECT COALESCE(SUM(CASE WHEN type='INCOME' THEN amount ELSE -amount END),0) FROM transactions WHERE created_at<?",
+            arrayOf(to.toString())
+        ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+    }
+
+    /** Thời điểm giao dịch đầu tiên (để biết có dữ liệu cũ hay không). */
+    suspend fun firstTransactionAt(): Long? = io {
+        db.rawQuery("SELECT MIN(created_at) FROM transactions", null).use {
+            if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
+        }
+    }
+
+    // ---- Sổ nợ ----
+
+    suspend fun debts(): List<Debt> = io {
+        db.rawQuery(
+            """SELECT d.*, COALESCE((SELECT SUM(amount) FROM debt_payments p WHERE p.debt_id=d.id),0) AS paid
+               FROM debts d ORDER BY (d.due_at IS NULL), d.due_at, d.created_at DESC""", null
+        ).use { c -> buildList { while (c.moveToNext()) add(c.toDebt()) } }
+    }
+
+    suspend fun debt(id: Long): Debt? = io {
+        db.rawQuery(
+            """SELECT d.*, COALESCE((SELECT SUM(amount) FROM debt_payments p WHERE p.debt_id=d.id),0) AS paid
+               FROM debts d WHERE d.id=?""", arrayOf(id.toString())
+        ).use { if (it.moveToFirst()) it.toDebt() else null }
+    }
+
+    suspend fun payments(debtId: Long): List<DebtPayment> = io {
+        db.rawQuery("SELECT * FROM debt_payments WHERE debt_id=? ORDER BY paid_at DESC, id DESC", arrayOf(debtId.toString()))
+            .use { c ->
+                buildList {
+                    while (c.moveToNext()) add(
+                        DebtPayment(
+                            c.getLong(c.getColumnIndexOrThrow("id")), c.getLong(c.getColumnIndexOrThrow("debt_id")),
+                            c.getLong(c.getColumnIndexOrThrow("amount")), c.getLong(c.getColumnIndexOrThrow("paid_at")),
+                            c.getString(c.getColumnIndexOrThrow("note")),
+                        )
+                    )
+                }
+            }
+    }
+
+    /**
+     * Lưu khoản nợ. [recordTransaction] = true (chỉ khi tạo mới): ghi luôn vào thu/chi của kỳ hiện tại
+     * (cho mượn = chi, đi vay = thu).
+     */
+    suspend fun saveDebt(d: Debt, recordTransaction: Boolean = false): Long = io {
+        val v = ContentValues().apply {
+            put("direction", d.direction.name); put("person", d.person); put("amount", d.amount)
+            put("note", d.note); put("created_at", d.createdAt)
+            if (d.dueAt == null) putNull("due_at") else put("due_at", d.dueAt)
+        }
+        if (d.id == 0L) {
+            db.beginTransaction()
+            try {
+                val id = db.insertOrThrow("debts", null, v)
+                if (recordTransaction) {
+                    insertTx(
+                        if (d.direction == DebtDirection.OWED_TO_ME) TxType.EXPENSE else TxType.INCOME,
+                        d.amount,
+                        (if (d.direction == DebtDirection.OWED_TO_ME) "Cho ${d.person} mượn" else "Vay ${d.person}") +
+                            d.note.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
+                        d.createdAt,
+                    )
+                }
+                db.setTransactionSuccessful()
+                id
+            } finally {
+                db.endTransaction()
+            }
+        } else {
+            db.update("debts", v, "id=?", arrayOf(d.id.toString()))
+            d.id
+        }
+    }
+
+    suspend fun deleteDebt(id: Long) = io {
+        db.delete("debt_payments", "debt_id=?", arrayOf(id.toString()))
+        db.delete("debts", "id=?", arrayOf(id.toString()))
+    }
+
+    /**
+     * Ghi nhận một lần trả nợ. [recordTransaction] = true: ghi vào kỳ hiện tại
+     * (họ trả mình = thu, mình trả họ = chi).
+     */
+    suspend fun addPayment(debt: Debt, amount: Long, paidAt: Long, note: String, recordTransaction: Boolean) = io {
+        db.beginTransaction()
+        try {
+            db.insertOrThrow("debt_payments", null, ContentValues().apply {
+                put("debt_id", debt.id); put("amount", amount); put("paid_at", paidAt); put("note", note)
+            })
+            if (recordTransaction) {
+                insertTx(
+                    if (debt.direction == DebtDirection.OWED_TO_ME) TxType.INCOME else TxType.EXPENSE,
+                    amount,
+                    (if (debt.direction == DebtDirection.OWED_TO_ME) "${debt.person} trả nợ" else "Trả nợ ${debt.person}") +
+                        note.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
+                    paidAt,
+                )
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    suspend fun deletePayment(id: Long) = io {
+        db.delete("debt_payments", "id=?", arrayOf(id.toString()))
+    }
+
+    private fun insertTx(type: TxType, amount: Long, note: String, at: Long) {
+        db.insertOrThrow("transactions", null, ContentValues().apply {
+            put("period_id", ensureOpenPeriod().id); put("type", type.name); put("amount", amount)
+            put("note", note); put("created_at", at)
+        })
+    }
+
+    private fun Cursor.toDebt() = Debt(
+        id = getLong(getColumnIndexOrThrow("id")),
+        direction = DebtDirection.valueOf(getString(getColumnIndexOrThrow("direction"))),
+        person = getString(getColumnIndexOrThrow("person")),
+        amount = getLong(getColumnIndexOrThrow("amount")),
+        note = getString(getColumnIndexOrThrow("note")),
+        createdAt = getLong(getColumnIndexOrThrow("created_at")),
+        dueAt = getColumnIndexOrThrow("due_at").let { if (isNull(it)) null else getLong(it) },
+        paid = getColumnIndex("paid").let { if (it < 0) 0L else getLong(it) },
+    )
+
     // ---- Sao lưu / khôi phục ----
 
     /** Toàn bộ kỳ và giao dịch dưới dạng JSON. Ảnh chỉ ghi tên file (file ảnh được đóng gói riêng). */
@@ -278,7 +445,27 @@ class Repository(private val context: Context) {
                 })
             }
         }
-        JSONObject().put("periods", periods).put("transactions", txs)
+        val debts = JSONArray()
+        db.rawQuery("SELECT * FROM debts ORDER BY id", null).use { c ->
+            while (c.moveToNext()) {
+                val d = c.toDebt()
+                debts.put(JSONObject().apply {
+                    put("id", d.id); put("direction", d.direction.name); put("person", d.person); put("amount", d.amount)
+                    put("note", d.note); put("createdAt", d.createdAt); put("dueAt", d.dueAt ?: JSONObject.NULL)
+                })
+            }
+        }
+        val pays = JSONArray()
+        db.rawQuery("SELECT * FROM debt_payments ORDER BY id", null).use { c ->
+            while (c.moveToNext()) {
+                pays.put(JSONObject().apply {
+                    put("id", c.getLong(c.getColumnIndexOrThrow("id"))); put("debtId", c.getLong(c.getColumnIndexOrThrow("debt_id")))
+                    put("amount", c.getLong(c.getColumnIndexOrThrow("amount"))); put("paidAt", c.getLong(c.getColumnIndexOrThrow("paid_at")))
+                    put("note", c.getString(c.getColumnIndexOrThrow("note")))
+                })
+            }
+        }
+        JSONObject().put("periods", periods).put("transactions", txs).put("debts", debts).put("debtPayments", pays)
     }
 
     /**
@@ -293,6 +480,8 @@ class Repository(private val context: Context) {
         try {
             db.delete("transactions", null, null)
             db.delete("periods", null, null)
+            db.delete("debt_payments", null, null)
+            db.delete("debts", null, null)
             db.delete("pending", "status=0", null)
             for (i in 0 until periods.length()) {
                 val p = periods.getJSONObject(i)
@@ -312,6 +501,24 @@ class Repository(private val context: Context) {
                     put("note", t.getString("note")); put("created_at", t.getLong("createdAt"))
                     if (t.isNull("image")) putNull("image_path")
                     else put("image_path", File(imageDir, File(t.getString("image")).name).absolutePath)
+                })
+            }
+            val debts = data.optJSONArray("debts") ?: JSONArray()
+            for (i in 0 until debts.length()) {
+                val d = debts.getJSONObject(i)
+                db.insertOrThrow("debts", null, ContentValues().apply {
+                    put("id", d.getLong("id")); put("direction", DebtDirection.valueOf(d.getString("direction")).name)
+                    put("person", d.getString("person")); put("amount", d.getLong("amount")); put("note", d.optString("note"))
+                    put("created_at", d.getLong("createdAt"))
+                    if (d.isNull("dueAt")) putNull("due_at") else put("due_at", d.getLong("dueAt"))
+                })
+            }
+            val pays = data.optJSONArray("debtPayments") ?: JSONArray()
+            for (i in 0 until pays.length()) {
+                val p = pays.getJSONObject(i)
+                db.insertOrThrow("debt_payments", null, ContentValues().apply {
+                    put("id", p.getLong("id")); put("debt_id", p.getLong("debtId")); put("amount", p.getLong("amount"))
+                    put("paid_at", p.getLong("paidAt")); put("note", p.optString("note"))
                 })
             }
             db.setTransactionSuccessful()

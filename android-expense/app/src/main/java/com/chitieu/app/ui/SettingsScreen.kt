@@ -64,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.chitieu.app.data.AppSettings
 import com.chitieu.app.data.CURRENCIES
@@ -89,11 +90,17 @@ private enum class PinFlow { NONE, SETUP, DISABLE, CHANGE_VERIFY }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
     var listenerOn by remember { mutableStateOf(BankNotificationListener.isEnabled(context)) }
+    fun notifGranted() = Build.VERSION.SDK_INT < 33 || androidx.core.content.ContextCompat.checkSelfPermission(
+        context, android.Manifest.permission.POST_NOTIFICATIONS,
+    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    var notifAllowed by remember { mutableStateOf(notifGranted()) }
+    val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notifAllowed = it }
     LifecycleResumeEffect(Unit) {
         listenerOn = BankNotificationListener.isEnabled(context)
+        notifAllowed = notifGranted()
         onPauseOrDispose { }
     }
     var apps by remember { mutableStateOf<List<AppEntry>?>(null) }
@@ -156,16 +163,18 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
         Scaffold(
+            containerColor = Wimm.colors.ivory,
             topBar = {
                 TopAppBar(
-                    title = { Text("Cài đặt") },
+                    title = { Text("Cài đặt", style = MaterialTheme.typography.headlineMedium) },
                     navigationIcon = {
-                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại") }
+                        if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại") }
                     },
+                    colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = Wimm.colors.ivory),
                 )
             },
         ) { padding ->
-            LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp)) {
                 // ---------- Bảo mật ----------
                 item { SectionTitle("Bảo mật") }
                 item {
@@ -187,6 +196,22 @@ fun SettingsScreen(onBack: () -> Unit) {
                     item {
                         Hint("Lưu ý: nếu quên mã PIN, chỉ có thể xoá dữ liệu của app (mất toàn bộ thu chi) để mở lại.")
                     }
+                }
+
+                // ---------- Thông báo ----------
+                item { SectionTitle("Tổng kết & nhắc nợ") }
+                item {
+                    SwitchRow(
+                        title = "Tự động gửi tổng kết",
+                        subtitle = "20:00 Chủ nhật (tuần), ngày cuối tháng (tháng) và nhắc khoản nợ đến hạn",
+                        checked = AppSettings.autoReport && notifAllowed,
+                        onChange = { on ->
+                            AppSettings.updateAutoReport(on)
+                            if (on && !notifAllowed && Build.VERSION.SDK_INT >= 33) {
+                                askNotif.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        },
+                    )
                 }
 
                 // ---------- Sao lưu ----------
@@ -469,15 +494,12 @@ fun SettingsScreen(onBack: () -> Unit) {
 
 @Composable
 private fun SectionTitle(text: String) {
-    Column {
-        HorizontalDivider(Modifier.padding(top = 8.dp))
-        Text(
-            text,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
-        )
-    }
+    Text(
+        text.uppercase(),
+        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp),
+        color = Wimm.colors.goldDeep,
+        modifier = Modifier.padding(start = 20.dp, top = 24.dp, bottom = 6.dp),
+    )
 }
 
 @Composable

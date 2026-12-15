@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Thông báo tổng kết tuần/tháng và nhắc hạn trả nợ -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Để liệt kê các app (ngân hàng, ví...) cho người dùng chọn theo dõi thông báo -->
     <queries>
         <intent>

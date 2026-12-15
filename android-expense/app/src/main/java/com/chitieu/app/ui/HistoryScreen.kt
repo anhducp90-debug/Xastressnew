@@ -56,8 +56,10 @@ fun HistoryScreen(repo: Repository, onBack: () -> Unit, onOpen: (Long) -> Unit) 
     LaunchedEffect(Unit) { periods = repo.closedPeriods() }
 
     Scaffold(
+        containerColor = Wimm.colors.ivory,
         topBar = {
             TopAppBar(
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = Wimm.colors.ivory),
                 title = { Text("Lịch sử quyết toán") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại") }
@@ -78,8 +80,8 @@ fun HistoryScreen(repo: Repository, onBack: () -> Unit, onOpen: (Long) -> Unit) 
                 }
             }
             items(list, key = { it.id }) { p ->
-                Card(Modifier.fillMaxWidth().padding(bottom = 12.dp).clickable { onOpen(p.id) }) {
-                    PeriodSummary(p, Modifier.padding(16.dp))
+                PremiumCard(Modifier.fillMaxWidth().padding(bottom = 12.dp), onClick = { onOpen(p.id) }) {
+                    PeriodSummary(p, Modifier.padding(18.dp))
                 }
             }
         }
@@ -129,8 +131,10 @@ fun PeriodDetailScreen(repo: Repository, periodId: Long, onBack: () -> Unit, onI
         txs = repo.transactions(periodId)
     }
     Scaffold(
+        containerColor = Wimm.colors.ivory,
         topBar = {
             TopAppBar(
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = Wimm.colors.ivory),
                 title = { Text("Chi tiết kỳ") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại") }
@@ -141,7 +145,7 @@ fun PeriodDetailScreen(repo: Repository, periodId: Long, onBack: () -> Unit, onI
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             period?.let { p ->
                 item {
-                    Card(Modifier.fillMaxWidth().padding(16.dp)) { PeriodSummary(p, Modifier.padding(16.dp)) }
+                    PremiumCard(Modifier.fillMaxWidth().padding(16.dp)) { PeriodSummary(p, Modifier.padding(18.dp)) }
                 }
             }
             items(txs, key = { it.id }) { tx ->

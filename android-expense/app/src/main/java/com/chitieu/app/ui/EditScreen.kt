@@ -74,6 +74,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.chitieu.app.data.Images
 import com.chitieu.app.data.Repository
@@ -197,8 +199,10 @@ fun EditScreen(
     }
 
     Scaffold(
+        containerColor = Wimm.colors.ivory,
         topBar = {
             TopAppBar(
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = Wimm.colors.ivory),
                 title = {
                     Text(
                         when {
@@ -236,21 +240,11 @@ fun EditScreen(
                 .padding(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf(TxType.INCOME to "Thu", TxType.EXPENSE to "Chi").forEachIndexed { i, (t, label) ->
-                    SegmentedButton(
-                        selected = type == t,
-                        onClick = { type = t },
-                        shape = SegmentedButtonDefaults.itemShape(i, 2),
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = (if (t == TxType.INCOME) IncomeColor else ExpenseColor).copy(alpha = 0.18f),
-                        ),
-                    ) { Text(label) }
-                }
-            }
+            PillToggle(listOf("Thu", "Chi"), if (income) 0 else 1, { type = if (it == 0) TxType.INCOME else TxType.EXPENSE })
+            PremiumCard(Modifier.fillMaxWidth(), padding = 16.dp) {
             OutlinedTextField(
                 value = amount,
                 onValueChange = { v ->
@@ -261,7 +255,8 @@ fun EditScreen(
                 isError = amountError,
                 supportingText = if (amountError) ({ Text("Nhập số tiền lớn hơn 0") }) else null,
                 singleLine = true,
-                textStyle = MaterialTheme.typography.headlineSmall.copy(color = accent),
+                textStyle = MoneyStyle.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold, color = accent),
+                shape = RoundedCornerShape(16.dp),
                 visualTransformation = AmountTransformation(currency),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = if (currency.decimals > 0) KeyboardType.Decimal else KeyboardType.Number,
@@ -275,8 +270,10 @@ fun EditScreen(
                 label = { Text(if (income) "Lý do nhận tiền" else "Nội dung chi tiêu") },
                 placeholder = { Text(if (income) "VD: Lương tháng 12, thưởng..." else "VD: Ăn trưa, đổ xăng...") },
                 minLines = 2,
-                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { showDate = true }, modifier = Modifier.weight(1.3f)) {
                     Icon(Icons.Default.CalendarMonth, null)
@@ -291,7 +288,7 @@ fun EditScreen(
             }
 
             if (!income) {
-                Text("Ảnh hóa đơn", style = MaterialTheme.typography.titleSmall)
+                Text("Ảnh hóa đơn", style = MaterialTheme.typography.titleMedium, color = Wimm.colors.ink)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = {
@@ -355,8 +352,9 @@ fun EditScreen(
             Button(
                 onClick = ::save,
                 enabled = !importing,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accent),
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = if (income) Wimm.colors.emeraldDeep else Wimm.colors.expense),
             ) {
                 Text("Lưu")
             }

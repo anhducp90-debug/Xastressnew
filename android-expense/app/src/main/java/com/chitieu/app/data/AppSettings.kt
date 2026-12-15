@@ -52,6 +52,8 @@ object AppSettings {
         private set
     var pinLength by mutableStateOf(4)
         private set
+    var autoReport by mutableStateOf(true)
+        private set
 
     fun init(context: Context) {
         val p = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -61,6 +63,7 @@ object AppSettings {
         monitoredApps = p.getStringSet("apps", emptySet())!!.toSet()
         pinEnabled = p.getString("pin_hash", null) != null
         pinLength = p.getInt("pin_len", 4)
+        autoReport = p.getBoolean("auto_report", true)
     }
 
     fun updateCurrency(c: CurrencyDef) {
@@ -71,6 +74,11 @@ object AppSettings {
     fun updateAutoAdd(v: Boolean) {
         autoAdd = v
         prefs?.edit()?.putBoolean("auto_add", v)?.apply()
+    }
+
+    fun updateAutoReport(v: Boolean) {
+        autoReport = v
+        prefs?.edit()?.putBoolean("auto_report", v)?.apply()
     }
 
     fun replaceMonitored(apps: Set<String>) {

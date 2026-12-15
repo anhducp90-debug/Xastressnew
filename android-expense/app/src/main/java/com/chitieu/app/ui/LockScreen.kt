@@ -59,13 +59,13 @@ fun PinPad(
     onCancel: (() -> Unit)? = null,
 ) {
     var pin by remember(resetKey) { mutableStateOf("") }
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(Modifier.fillMaxSize(), color = Wimm.colors.ivory) {
         Column(
             Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(Icons.Default.Lock, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
+            WimmLogo(60.dp)
             Spacer(Modifier.height(12.dp))
             Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             subtitle?.let {
@@ -120,11 +120,16 @@ fun PinPad(
                             enabled = keyEnabled,
                             modifier = Modifier.size(76.dp),
                             shape = CircleShape,
+                            colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                                containerColor = if (k == "⌫" || k == "✓") androidx.compose.ui.graphics.Color.Transparent else Wimm.colors.card,
+                                contentColor = Wimm.colors.ink,
+                                disabledContainerColor = if (k == "⌫" || k == "✓") androidx.compose.ui.graphics.Color.Transparent else Wimm.colors.card,
+                            ),
                         ) {
                             when (k) {
                                 "⌫" -> Icon(Icons.AutoMirrored.Filled.Backspace, "Xoá")
                                 "✓" -> Icon(Icons.Default.Check, "Xác nhận")
-                                else -> Text(k, fontSize = 28.sp, fontWeight = FontWeight.Medium)
+                                else -> Text(k, fontSize = 28.sp, fontWeight = FontWeight.Medium, fontFamily = Inter)
                             }
                         }
                     }
