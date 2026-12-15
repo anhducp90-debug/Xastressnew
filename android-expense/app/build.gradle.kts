@@ -4,24 +4,58 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+import java.util.Properties
+
+// Khoá phát hành: đọc từ keystore.properties (không đưa lên git) hoặc biến môi trường (CI).
+val keystoreProps = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun signingValue(key: String, env: String): String? = keystoreProps.getProperty(key) ?: System.getenv(env)
+val releaseStoreFile = signingValue("storeFile", "WIMM_KEYSTORE_PATH")
+
+// WIMM LIFE (game nuôi thú) đang tạm dừng: bản phát hành không chứa game và asset 3D.
+// Build lại có game: ./gradlew assembleFullRelease -PwimmLife=true
+val wimmLife = (project.findProperty("wimmLife") as String?) == "true"
+
 android {
     namespace = "com.chitieu.app"
     compileSdk = 35
 
     defaultConfig {
+        buildConfigField("boolean", "LIFE", wimmLife.toString())
         applicationId = "com.chitieu.app"
         minSdk = 28
         targetSdk = 35
-        versionCode = 6
-        versionName = "4.1"
+        versionCode = 7
+        versionName = "5.0"
+    }
+
+    signingConfigs {
+        create("release") {
+            if (releaseStoreFile != null) {
+                storeFile = rootProject.file(releaseStoreFile)
+                storePassword = signingValue("storePassword", "WIMM_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "WIMM_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "WIMM_KEY_PASSWORD")
+            }
+        }
+    }
+
+    sourceSets {
+        // Asset WIMM LIFE luôn có trong bản debug (để chạy test), chỉ vào bản release khi bật wimmLife
+        getByName("debug").assets.srcDir("src/life/assets")
+        if (wimmLife) getByName("release").assets.srcDir("src/life/assets")
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "LIFE", "true")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // Ký bằng debug key để cài trực tiếp lên máy (dùng cá nhân).
-            signingConfig = signingConfigs.getByName("debug")
+            // Ký bằng khoá phát hành riêng; nếu máy build không có khoá thì dùng khoá debug (chỉ để thử).
+            signingConfig = if (releaseStoreFile != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
     compileOptions {

@@ -4,3 +4,8 @@ local.properties
 *.iml
 .idea/
 .kotlin/
+# Khoá phát hành — KHÔNG đưa lên git
+keystore/
+keystore.properties
+*.jks
+*.keystore

@@ -235,7 +235,7 @@ fun DashboardScreen(
             }
             item {
                 life?.let { l -> PetStrip(l, (summary?.balance ?: 0) < 0, onPet) }
-                    ?: if (!AppSettings.lifeEnabled && !inviteDismissed) LifeInviteCard(
+                    ?: if (com.chitieu.app.BuildConfig.LIFE && !AppSettings.lifeEnabled && !inviteDismissed) LifeInviteCard(
                         onEnable = onEnableLife,
                         onDismiss = {
                             inviteDismissed = true

@@ -69,7 +69,8 @@ object AppSettings {
         pinEnabled = p.getString("pin_hash", null) != null
         pinLength = p.getInt("pin_len", 4)
         autoReport = p.getBoolean("auto_report", true)
-        lifeEnabled = p.getBoolean("life_enabled", false)
+        // WIMM LIFE tạm dừng ở bản phát hành (BuildConfig.LIFE = false): dữ liệu game giữ nguyên nhưng không hiển thị
+        lifeEnabled = com.chitieu.app.BuildConfig.LIFE && p.getBoolean("life_enabled", false)
         gameNotifications = p.getBoolean("game_notifications", true)
     }
 
@@ -84,7 +85,7 @@ object AppSettings {
     }
 
     fun updateLifeEnabled(v: Boolean) {
-        lifeEnabled = v
+        lifeEnabled = v && com.chitieu.app.BuildConfig.LIFE
         prefs?.edit()?.putBoolean("life_enabled", v)?.apply()
     }
 

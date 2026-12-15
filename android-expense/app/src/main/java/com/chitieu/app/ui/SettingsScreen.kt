@@ -201,6 +201,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                 }
 
                 // ---------- WIMM LIFE ----------
+                if (com.chitieu.app.BuildConfig.LIFE) {
                 item { SectionTitle("WIMM LIFE") }
                 item {
                     SwitchRow(
@@ -232,6 +233,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                         "WIMM LIFE dùng các sự kiện: bạn tự tạo giao dịch, xem Tổng kết hoặc Ngân sách ít nhất 5 giây, góp vào mục tiêu tiết kiệm. " +
                             "Game không lưu số tiền, không có bảng xếp hạng. XP và Gem không phải tiền thật, không mua được bằng tiền thật."
                     )
+                }
                 }
 
                 // ---------- Thông báo ----------
