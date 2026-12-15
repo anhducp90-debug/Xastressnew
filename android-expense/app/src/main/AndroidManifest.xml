@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- WorkManager tự thêm dịch vụ tiền cảnh; WIMM không dùng nên gỡ bỏ (tránh phải khai báo trên Google Play) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <!-- Thông báo tổng kết tuần/tháng và nhắc hạn trả nợ -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -36,6 +40,10 @@
             </intent-filter>
         </activity>
 
+
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            tools:node="remove" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

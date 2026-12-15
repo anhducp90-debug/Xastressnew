@@ -19,15 +19,15 @@ val wimmLife = (project.findProperty("wimmLife") as String?) == "true"
 
 android {
     namespace = "com.chitieu.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         buildConfigField("boolean", "LIFE", wimmLife.toString())
         applicationId = "com.chitieu.app"
         minSdk = 28
-        targetSdk = 35
-        versionCode = 8
-        versionName = "5.1"
+        targetSdk = 36
+        versionCode = 9
+        versionName = "5.2"
     }
 
     signingConfigs {
