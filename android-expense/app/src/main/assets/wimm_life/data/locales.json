@@ -1,0 +1,28 @@
+{
+  "en": {
+    "nav.home": "Home",
+    "nav.pet": "Pet",
+    "nav.missions": "Missions",
+    "nav.rewards": "Rewards",
+    "pet.level": "Level {level}",
+    "pet.xp": "{xp} XP",
+    "mission.completed": "Mission completed!",
+    "reward.claim": "Claim reward",
+    "welcome.back": "Welcome back! We can continue at your pace.",
+    "currency.gem": "Gems",
+    "currency.xp": "XP"
+  },
+  "vi": {
+    "nav.home": "Trang chủ",
+    "nav.pet": "Thú cưng",
+    "nav.missions": "Nhiệm vụ",
+    "nav.rewards": "Phần thưởng",
+    "pet.level": "Cấp {level}",
+    "pet.xp": "{xp} XP",
+    "mission.completed": "Hoàn thành nhiệm vụ!",
+    "reward.claim": "Nhận thưởng",
+    "welcome.back": "Chào mừng bạn trở lại! Chúng ta tiếp tục theo nhịp độ của bạn nhé.",
+    "currency.gem": "Gem",
+    "currency.xp": "XP"
+  }
+}

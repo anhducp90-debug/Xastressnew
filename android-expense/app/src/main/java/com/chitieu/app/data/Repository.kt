@@ -11,7 +11,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db", null, 4) {
+private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db", null, 5) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE periods(
@@ -38,6 +38,14 @@ private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db
         createPending(db)
         createDebts(db)
         createV4(db)
+        createV5(db)
+    }
+
+    /** v5: WIMM LIFE 3D — XP gắn với thú đồng hành, trang bị theo thú, nội thất trong phòng. */
+    private fun createV5(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE reward_ledger ADD COLUMN pet_id TEXT")
+        db.execSQL("CREATE TABLE pet_equipment(pet_id TEXT NOT NULL, slot TEXT NOT NULL, item_id TEXT NOT NULL, PRIMARY KEY(pet_id, slot))")
+        db.execSQL("CREATE TABLE room_items(item_id TEXT PRIMARY KEY, placed_at INTEGER NOT NULL)")
     }
 
     private fun createDebts(db: SQLiteDatabase) {
@@ -113,6 +121,7 @@ private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db
         }
         if (oldVersion < 3) createDebts(db)
         if (oldVersion < 4) createV4(db)
+        if (oldVersion < 5) createV5(db)
     }
 }
 
@@ -591,7 +600,7 @@ class Repository(private val context: Context) {
     var onTransactionCreated: ((Long) -> Unit)? = { id -> recordEventSync(GameEvent.TX_CREATED, id, System.currentTimeMillis()) }
 
     /** Các bảng mới (v4) được sao lưu nguyên dạng. */
-    private val extraTables = listOf("budgets", "goals", "goal_contributions", "game_events", "reward_ledger", "game_profile")
+    private val extraTables = listOf("budgets", "goals", "goal_contributions", "game_events", "reward_ledger", "game_profile", "pet_equipment", "room_items")
 
     private fun dumpTable(name: String): JSONArray = JSONArray().also { arr ->
         db.rawQuery("SELECT * FROM $name", null).use { c ->

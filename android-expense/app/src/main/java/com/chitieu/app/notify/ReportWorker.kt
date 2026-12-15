@@ -57,7 +57,7 @@ class ReportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             if (AppSettings.lifeEnabled && AppSettings.gameNotifications) {
                 val repo = Repository.get(ctx)
                 val f = repo.missionFacts()
-                val ready = (Life.evaluateDaily(f) + Life.evaluateWeekly(f)).count { it.status == MissionStatus.COMPLETED }
+                val ready = Life.evaluate(f, com.chitieu.app.life.Catalog.get(ctx)).count { it.status == MissionStatus.COMPLETED }
                 if (ready > 0) post(ctx, ID_GAME, "Wimmi có phần thưởng cho bạn", "$ready phần thưởng đang chờ nhận.", "missions")
             }
         } finally {

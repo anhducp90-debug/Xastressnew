@@ -1,0 +1,1553 @@
+{
+  "schema_version": "2.0.0",
+  "pack_id": "wimm_life_character_catalog",
+  "default_character_id": "pet_wimmi",
+  "stage_definitions": [
+    {
+      "id": "baby",
+      "min_level": 1,
+      "max_level": 5,
+      "scale": 0.78,
+      "evolution_name": "Little Friend"
+    },
+    {
+      "id": "young",
+      "min_level": 6,
+      "max_level": 10,
+      "scale": 0.88,
+      "evolution_name": "Growing Friend"
+    },
+    {
+      "id": "explorer",
+      "min_level": 11,
+      "max_level": 20,
+      "scale": 0.96,
+      "evolution_name": "Explorer"
+    },
+    {
+      "id": "adventurer",
+      "min_level": 21,
+      "max_level": 30,
+      "scale": 1.0,
+      "evolution_name": "Adventurer"
+    },
+    {
+      "id": "master",
+      "min_level": 31,
+      "max_level": 50,
+      "scale": 1.05,
+      "evolution_name": "Master"
+    },
+    {
+      "id": "legend",
+      "min_level": 51,
+      "max_level": 999,
+      "scale": 1.1,
+      "evolution_name": "Legend"
+    }
+  ],
+  "characters": [
+    {
+      "id": "pet_wimmi",
+      "slug": "wimmi",
+      "display_name": {
+        "en": "Wimmi",
+        "vi": "Wimmi"
+      },
+      "species": "fox",
+      "rarity": "common",
+      "description": {
+        "en": "The friendly guide who celebrates every thoughtful money habit.",
+        "vi": "The friendly guide who celebrates every thoughtful money habit."
+      },
+      "personality_tags": [
+        "curious",
+        "optimistic",
+        "encouraging"
+      ],
+      "lore": "Curious, optimistic, encouraging",
+      "palette": {
+        "primary": "#16845D",
+        "secondary": "#F4EBDD",
+        "accent": "#D9A84E",
+        "outline": "#34443D",
+        "eye": "#2C2928"
+      },
+      "unlock": {
+        "condition": {
+          "type": "starter",
+          "value": true
+        },
+        "gem_price": 0,
+        "is_default": true
+      },
+      "progression": {
+        "stages": [
+          {
+            "id": "baby",
+            "min_level": 1,
+            "max_level": 5,
+            "scale": 0.78,
+            "evolution_name": "Little Friend"
+          },
+          {
+            "id": "young",
+            "min_level": 6,
+            "max_level": 10,
+            "scale": 0.88,
+            "evolution_name": "Growing Friend"
+          },
+          {
+            "id": "explorer",
+            "min_level": 11,
+            "max_level": 20,
+            "scale": 0.96,
+            "evolution_name": "Explorer"
+          },
+          {
+            "id": "adventurer",
+            "min_level": 21,
+            "max_level": 30,
+            "scale": 1.0,
+            "evolution_name": "Adventurer"
+          },
+          {
+            "id": "master",
+            "min_level": 31,
+            "max_level": 50,
+            "scale": 1.05,
+            "evolution_name": "Master"
+          },
+          {
+            "id": "legend",
+            "min_level": 51,
+            "max_level": 999,
+            "scale": 1.1,
+            "evolution_name": "Legend"
+          }
+        ],
+        "xp_multiplier": 1.0
+      },
+      "base_stats": {
+        "friendliness": 80,
+        "curiosity": 75,
+        "playfulness": 75,
+        "calmness": 70
+      },
+      "expressions": [
+        "happy",
+        "excited",
+        "proud",
+        "curious",
+        "surprised",
+        "thinking",
+        "encouraging",
+        "relaxed",
+        "sleepy",
+        "affectionate"
+      ],
+      "animation_set": "wimm_pet_base_v1",
+      "rig_id": "rig_fox_v1",
+      "assets": {
+        "portrait": "assets/characters/wimmi/portraits/wimmi_portrait.png",
+        "icon": "assets/characters/wimmi/icons/wimmi_icon.png",
+        "model_glb": "assets/characters/wimmi/models/wimmi_baby.glb",
+        "stage_models": {
+          "baby": "assets/characters/wimmi/models/wimmi_baby.glb",
+          "young": "assets/characters/wimmi/models/wimmi_young.glb",
+          "explorer": "assets/characters/wimmi/models/wimmi_explorer.glb",
+          "adventurer": "assets/characters/wimmi/models/wimmi_adventurer.glb",
+          "master": "assets/characters/wimmi/models/wimmi_master.glb",
+          "legend": "assets/characters/wimmi/models/wimmi_legend.glb"
+        },
+        "thumbnail": "assets/characters/wimmi/icons/wimmi_icon.png"
+      },
+      "asset_status": "static_glb_and_png_ready_procedural_animation_no_skeletal_rig",
+      "supported_slots": [
+        "head",
+        "neck",
+        "body",
+        "back",
+        "special"
+      ],
+      "default_equipment": [
+        "outfit_signature_scarf"
+      ]
+    },
+    {
+      "id": "pet_mimi",
+      "slug": "mimi",
+      "display_name": {
+        "en": "Mimi",
+        "vi": "Mimi"
+      },
+      "species": "cat",
+      "rarity": "common",
+      "description": {
+        "en": "A thoughtful companion who loves tidy plans and quiet moments.",
+        "vi": "A thoughtful companion who loves tidy plans and quiet moments."
+      },
+      "personality_tags": [
+        "calm",
+        "clever",
+        "affectionate"
+      ],
+      "lore": "Calm, clever, affectionate",
+      "palette": {
+        "primary": "#D98D83",
+        "secondary": "#FFF1E8",
+        "accent": "#CDAA75",
+        "outline": "#34443D",
+        "eye": "#2C2928"
+      },
+      "unlock": {
+        "condition": {
+          "type": "mission_claimed",
+          "mission_id": "unlock_mimi"
+        },
+        "gem_price": 0,
+        "is_default": false
+      },
+      "progression": {
+        "stages": [
+          {
+            "id": "baby",
+            "min_level": 1,
+            "max_level": 5,
+            "scale": 0.78,
+            "evolution_name": "Little Friend"
+          },
+          {
+            "id": "young",
+            "min_level": 6,
+            "max_level": 10,
+            "scale": 0.88,
+            "evolution_name": "Growing Friend"
+          },
+          {
+            "id": "explorer",
+            "min_level": 11,
+            "max_level": 20,
+            "scale": 0.96,
+            "evolution_name": "Explorer"
+          },
+          {
+            "id": "adventurer",
+            "min_level": 21,
+            "max_level": 30,
+            "scale": 1.0,
+            "evolution_name": "Adventurer"
+          },
+          {
+            "id": "master",
+            "min_level": 31,
+            "max_level": 50,
+            "scale": 1.05,
+            "evolution_name": "Master"
+          },
+          {
+            "id": "legend",
+            "min_level": 51,
+            "max_level": 999,
+            "scale": 1.1,
+            "evolution_name": "Legend"
+          }
+        ],
+        "xp_multiplier": 1.0
+      },
+      "base_stats": {
+        "friendliness": 80,
+        "curiosity": 75,
+        "playfulness": 75,
+        "calmness": 70
+      },
+      "expressions": [
+        "happy",
+        "excited",
+        "proud",
+        "curious",
+        "surprised",
+        "thinking",
+        "encouraging",
+        "relaxed",
+        "sleepy",
+        "affectionate"
+      ],
+      "animation_set": "wimm_pet_base_v1",
+      "rig_id": "rig_cat_v1",
+      "assets": {
+        "portrait": "assets/characters/mimi/portraits/mimi_portrait.png",
+        "icon": "assets/characters/mimi/icons/mimi_icon.png",
+        "model_glb": "assets/characters/mimi/models/mimi_baby.glb",
+        "stage_models": {
+          "baby": "assets/characters/mimi/models/mimi_baby.glb",
+          "young": "assets/characters/mimi/models/mimi_young.glb",
+          "explorer": "assets/characters/mimi/models/mimi_explorer.glb",
+          "adventurer": "assets/characters/mimi/models/mimi_adventurer.glb",
+          "master": "assets/characters/mimi/models/mimi_master.glb",
+          "legend": "assets/characters/mimi/models/mimi_legend.glb"
+        },
+        "thumbnail": "assets/characters/mimi/icons/mimi_icon.png"
+      },
+      "asset_status": "static_glb_and_png_ready_procedural_animation_no_skeletal_rig",
+      "supported_slots": [
+        "head",
+        "neck",
+        "body",
+        "back",
+        "special"
+      ],
+      "default_equipment": []
+    },
+    {
+      "id": "pet_bunbun",
+      "slug": "bunbun",
+      "display_name": {
+        "en": "Bunbun",
+        "vi": "Bunbun"
+      },
+      "species": "rabbit",
+      "rarity": "common",
+      "description": {
+        "en": "A gentle encourager who makes small steps feel meaningful.",
+        "vi": "A gentle encourager who makes small steps feel meaningful."
+      },
+      "personality_tags": [
+        "gentle",
+        "energetic",
+        "hopeful"
+      ],
+      "lore": "Gentle, energetic, hopeful",
+      "palette": {
+        "primary": "#D8B8A0",
+        "secondary": "#FFF7EC",
+        "accent": "#A8B98B",
+        "outline": "#34443D",
+        "eye": "#2C2928"
+      },
+      "unlock": {
+        "condition": {
+          "type": "mission_claimed",
+          "mission_id": "unlock_bunbun"
+        },
+        "gem_price": 0,
+        "is_default": false
+      },
+      "progression": {
+        "stages": [
+          {
+            "id": "baby",
+            "min_level": 1,
+            "max_level": 5,
+            "scale": 0.78,
+            "evolution_name": "Little Friend"
+          },
+          {
+            "id": "young",
+            "min_level": 6,
+            "max_level": 10,
+            "scale": 0.88,
+            "evolution_name": "Growing Friend"
+          },
+          {
+            "id": "explorer",
+            "min_level": 11,
+            "max_level": 20,
+            "scale": 0.96,
+            "evolution_name": "Explorer"
+          },
+          {
+            "id": "adventurer",
+            "min_level": 21,
+            "max_level": 30,
+            "scale": 1.0,
+            "evolution_name": "Adventurer"
+          },
+          {
+            "id": "master",
+            "min_level": 31,
+            "max_level": 50,
+            "scale": 1.05,
+            "evolution_name": "Master"
+          },
+          {
+            "id": "legend",
+            "min_level": 51,
+            "max_level": 999,
+            "scale": 1.1,
+            "evolution_name": "Legend"
+          }
+        ],
+        "xp_multiplier": 1.0
+      },
+      "base_stats": {
+        "friendliness": 80,
+        "curiosity": 75,
+        "playfulness": 75,
+        "calmness": 70
+      },
+      "expressions": [
+        "happy",
+        "excited",
+        "proud",
+        "curious",
+        "surprised",
+        "thinking",
+        "encouraging",
+        "relaxed",
+        "sleepy",
+        "affectionate"
+      ],
+      "animation_set": "wimm_pet_base_v1",
+      "rig_id": "rig_rabbit_v1",
+      "assets": {
+        "portrait": "assets/characters/bunbun/portraits/bunbun_portrait.png",
+        "icon": "assets/characters/bunbun/icons/bunbun_icon.png",
+        "model_glb": "assets/characters/bunbun/models/bunbun_baby.glb",
+        "stage_models": {
+          "baby": "assets/characters/bunbun/models/bunbun_baby.glb",
+          "young": "assets/characters/bunbun/models/bunbun_young.glb",
+          "explorer": "assets/characters/bunbun/models/bunbun_explorer.glb",
+          "adventurer": "assets/characters/bunbun/models/bunbun_adventurer.glb",
+          "master": "assets/characters/bunbun/models/bunbun_master.glb",
+          "legend": "assets/characters/bunbun/models/bunbun_legend.glb"
+        },
+        "thumbnail": "assets/characters/bunbun/icons/bunbun_icon.png"
+      },
+      "asset_status": "static_glb_and_png_ready_procedural_animation_no_skeletal_rig",
+      "supported_slots": [
+        "head",
+        "neck",
+        "body",
+        "back",
+        "special"
+      ],
+      "default_equipment": []
+    },
+    {
+      "id": "pet_bobi",
+      "slug": "bobi",
+      "display_name": {
+        "en": "Bobi",
+        "vi": "Bobi"
+      },
+      "species": "dog",
+      "rarity": "common",
+      "description": {
+        "en": "A loyal friend who cheers for consistency and fresh starts.",
+        "vi": "A loyal friend who cheers for consistency and fresh starts."
+      },
+      "personality_tags": [
+        "loyal",
+        "playful",
+        "brave"
+      ],
+      "lore": "Loyal, playful, brave",
+      "palette": {
+        "primary": "#B98255",
+        "secondary": "#F5E5CF",
+        "accent": "#6D9B79",
+        "outline": "#34443D",
+        "eye": "#2C2928"
+      },
+      "unlock": {
+        "condition": {
+          "type": "mission_claimed",
+          "mission_id": "unlock_bobi"
+        },
+        "gem_price": 0,
+        "is_default": false
+      },
+      "progression": {
+        "stages": [
+          {
+            "id": "baby",
+            "min_level": 1,
+            "max_level": 5,
+            "scale": 0.78,
+            "evolution_name": "Little Friend"
+          },
+          {
+            "id": "young",
+            "min_level": 6,
+            "max_level": 10,
+            "scale": 0.88,
+            "evolution_name": "Growing Friend"
+          },
+          {
+            "id": "explorer",
+            "min_level": 11,
+            "max_level": 20,
+            "scale": 0.96,
+            "evolution_name": "Explorer"
+          },
+          {
+            "id": "adventurer",
+            "min_level": 21,
+            "max_level": 30,
+            "scale": 1.0,
+            "evolution_name": "Adventurer"
+          },
+          {
+            "id": "master",
+            "min_level": 31,
+            "max_level": 50,
+            "scale": 1.05,
+            "evolution_name": "Master"
+          },
+          {
+            "id": "legend",
+            "min_level": 51,
+            "max_level": 999,
+            "scale": 1.1,
+            "evolution_name": "Legend"
+          }
+        ],
+        "xp_multiplier": 1.0
+      },
+      "base_stats": {
+        "friendliness": 80,
+        "curiosity": 75,
+        "playfulness": 75,
+        "calmness": 70
+      },
+      "expressions": [
+        "happy",
+        "excited",
+        "proud",
+        "curious",
+        "surprised",
+        "thinking",
+        "encouraging",
+        "relaxed",
+        "sleepy",
+        "affectionate"
+      ],
+      "animation_set": "wimm_pet_base_v1",
+      "rig_id": "rig_dog_v1",
+      "assets": {
+        "portrait": "assets/characters/bobi/portraits/bobi_portrait.png",
+        "icon": "assets/characters/bobi/icons/bobi_icon.png",
+        "model_glb": "assets/characters/bobi/models/bobi_baby.glb",
+        "stage_models": {
+          "baby": "assets/characters/bobi/models/bobi_baby.glb",
+          "young": "assets/characters/bobi/models/bobi_young.glb",
+          "explorer": "assets/characters/bobi/models/bobi_explorer.glb",
+          "adventurer": "assets/characters/bobi/models/bobi_adventurer.glb",
+          "master": "assets/characters/bobi/models/bobi_master.glb",
+          "legend": "assets/characters/bobi/models/bobi_legend.glb"
+        },
+        "thumbnail": "assets/characters/bobi/icons/bobi_icon.png"
+      },
+      "asset_status": "static_glb_and_png_ready_procedural_animation_no_skeletal_rig",
+      "supported_slots": [
+        "head",
+        "neck",
+        "body",
+        "back",
+        "special"
+      ],
+      "default_equipment": []
+    },
+    {
+      "id": "pet_pando",
+      "slug": "pando",
+      "display_name": {
+        "en": "Pando",
+        "vi": "Pando"
+      },
+      "species": "panda",
+      "rarity": "uncommon",
+      "description": {
+        "en": "A steady companion who reminds users that progress takes time.",
+        "vi": "A steady companion who reminds users that progress takes time."
+      },
+      "personality_tags": [
+        "patient",
+        "warm",
+        "dependable"
+      ],
+      "lore": "Patient, warm, dependable",
+      "palette": {
+        "primary": "#44504A",
+        "secondary": "#F5F3EA",
+        "accent": "#D9A84E",
+        "outline": "#34443D",
+        "eye": "#2C2928"
+      },
+      "unlock": {
+        "condition": {
+          "type": "player_level",
+          "value": 10
+        },
+        "gem_price": 0,
+        "is_default": false
+      },
+      "progression": {
+        "stages": [
+          {
+            "id": "baby",
+            "min_level": 1,
+            "max_level": 5,
+            "scale": 0.78,
+            "evolution_name": "Little Friend"
+          },
+          {
+            "id": "young",
+            "min_level": 6,
+            "max_level": 10,
+            "scale": 0.88,
+            "evolution_name": "Growing Friend"
+          },
+          {
+            "id": "explorer",
+            "min_level": 11,
+            "max_level": 20,
+            "scale": 0.96,
+            "evolution_name": "Explorer"
+          },
+          {
+            "id": "adventurer",
+            "min_level": 21,
+            "max_level": 30,
+            "scale": 1.0,
+            "evolution_name": "Adventurer"
+          },
+          {
+            "id": "master",
+            "min_level": 31,
+            "max_level": 50,
+            "scale": 1.05,
+            "evolution_name": "Master"
+          },
+          {
+            "id": "legend",
+            "min_level": 51,
+            "max_level": 999,
+            "scale": 1.1,
+            "evolution_name": "Legend"
+          }
+        ],
+        "xp_multiplier": 1.05
+      },
+      "base_stats": {
+        "friendliness": 80,
+        "curiosity": 75,
+        "playfulness": 75,
+        "calmness": 70
+      },
+      "expressions": [
+        "happy",
+        "excited",
+        "proud",
+        "curious",
+        "surprised",
+        "thinking",
+        "encouraging",
+        "relaxed",
+        "sleepy",
+        "affectionate"
+      ],
+      "animation_set": "wimm_pet_base_v1",
+      "rig_id": "rig_panda_v1",
+      "assets": {
+        "portrait": "assets/characters/pando/portraits/pando_portrait.png",
+        "icon": "assets/characters/pando/icons/pando_icon.png",
+        "model_glb": "assets/characters/pando/models/pando_baby.glb",
+        "stage_models": {
+          "baby": "assets/characters/pando/models/pando_baby.glb",
+          "young": "assets/characters/pando/models/pando_young.glb",
+          "explorer": "assets/characters/pando/models/pando_explorer.glb",
+          "adventurer": "assets/characters/pando/models/pando_adventurer.glb",
+          "master": "assets/characters/pando/models/pando_master.glb",
+          "legend": "assets/characters/pando/models/pando_legend.glb"
+        },
+        "thumbnail": "assets/characters/pando/icons/pando_icon.png"
+      },
+      "asset_status": "static_glb_and_png_ready_procedural_animation_no_skeletal_rig",
+      "supported_slots": [
+        "head",
+        "neck",
+        "body",
+        "back",
+        "special"
+      ],
+      "default_equipment": []
+    },
+    {
+      "id": "pet_kiko",
+      "slug": "kiko",
+      "display_name": {
+        "en": "Kiko",
+        "vi": "Kiko"
+      },
+      "species": "red_panda",
+      "rarity": "uncommon",
+      "description": {
+        "en": "An explorer who loves discovering new corners of the WIMM world.",
+        "vi": "An explorer who loves discovering new corners of the WIMM world."
+      },
+      "personality_tags": [
+        "adventurous",
+        "witty",
+        "curious"
+      ],
+      "lore": "Adventurous, witty, curious",
+      "palette": {
+        "primary": "#C76B42",
+        "secondary": "#F7E6D4",
+        "accent": "#4D8068",
+        "outline": "#34443D",
+        "eye": "#2C2928"
+      },
+      "unlock": {
+        "condition": {
+          "type": "player_level",
+          "value": 12
+        },
+        "gem_price": 0,
+        "is_default": false
+      },
+      "progression": {
+        "stages": [
+          {
+            "id": "baby",
+            "min_level": 1,
+            "max_level": 5,
+            "scale": 0.78,
+            "evolution_name": "Little Friend"
+          },
+          {
+            "id": "young",
+            "min_level": 6,
+            "max_level": 10,
+            "scale": 0.88,
+            "evolution_name": "Growing Friend"
+          },
+          {
+            "id": "explorer",
+            "min_level": 11,
+            "max_level": 20,
+            "scale": 0.96,
+            "evolution_name": "Explorer"
+          },
+          {
+            "id": "adventurer",
+            "min_level": 21,
+            "max_level": 30,
+            "scale": 1.0,
+            "evolution_name": "Adventurer"
+          },
+          {
+            "id": "master",
+            "min_level": 31,
+            "max_level": 50,
+            "scale": 1.05,
+            "evolution_name": "Master"
+          },
+          {
+            "id": "legend",
+            "min_level": 51,
+            "max_level": 999,
+            "scale": 1.1,
+            "evolution_name": "Legend"
+          }
+        ],
+        "xp_multiplier": 1.05
+      },
+      "base_stats": {
+        "friendliness": 80,
+        "curiosity": 75,
+        "playfulness": 75,
+        "calmness": 70
+      },
+      "expressions": [
+        "happy",
+        "excited",
+        "proud",
+        "curious",
+        "surprised",
+        "thinking",
+        "encouraging",
+        "relaxed",
+        "sleepy",
+        "affectionate"
+      ],
+      "animation_set": "wimm_pet_base_v1",
+      "rig_id": "rig_red_panda_v1",
+      "assets": {
+        "portrait": "assets/characters/kiko/portraits/kiko_portrait.png",
+        "icon": "assets/characters/kiko/icons/kiko_icon.png",
+        "model_glb": "assets/characters/kiko/models/kiko_baby.glb",
+        "stage_models": {
+          "baby": "assets/characters/kiko/models/kiko_baby.glb",
+          "young": "assets/characters/kiko/models/kiko_young.glb",
+          "explorer": "assets/characters/kiko/models/kiko_explorer.glb",
+          "adventurer": "assets/characters/kiko/models/kiko_adventurer.glb",
+          "master": "assets/characters/kiko/models/kiko_master.glb",
+          "legend": "assets/characters/kiko/models/kiko_legend.glb"
+        },
+        "thumbnail": "assets/characters/kiko/icons/kiko_icon.png"
+      },
+      "asset_status": "static_glb_and_png_ready_procedural_animation_no_skeletal_rig",
+      "supported_slots": [
+        "head",
+        "neck",
+        "body",
+        "back",
+        "special"
+      ],
+      "default_equipment": []
+    },
+    {
+      "id": "pet_lumi",
+      "slug": "lumi",
+      "display_name": {
+        "en": "Lumi",
+        "vi": "Lumi"
+      },
+      "species": "deer",
+      "rarity": "uncommon",
+      "description": {
+        "en": "A peaceful friend who encourages reflection before decisions.",
+        "vi": "A peaceful friend who encourages reflection before decisions."
+      },
+      "personality_tags": [
+        "serene",
+        "kind",
+        "mindful"
+      ],
+      "lore": "Serene, kind, mindful",
+      "palette": {
+        "primary": "#B78C62",
+        "secondary": "#F4E9D9",
+        "accent": "#A8BFA7",
+        "outline": "#34443D",
+        "eye": "#2C2928"
+      },
+      "unlock": {
+        "condition": {
+          "type": "achievement_count",
+          "value": 1
+        },
+        "gem_price": 0,
+        "is_default": false
+      },
+      "progression": {
+        "stages": [
+          {
+            "id": "baby",
+            "min_level": 1,
+            "max_level": 5,
+            "scale": 0.78,
+            "evolution_name": "Little Friend"
+          },
+          {
+            "id": "young",
+            "min_level": 6,
+            "max_level": 10,
+            "scale": 0.88,
+            "evolution_name": "Growing Friend"
+          },
+          {
+            "id": "explorer",
+            "min_level": 11,
+            "max_level": 20,
+            "scale": 0.96,
+            "evolution_name": "Explorer"
+          },
+          {
+            "id": "adventurer",
+            "min_level": 21,
+            "max_level": 30,
+            "scale": 1.0,
+            "evolution_name": "Adventurer"
+          },
+          {
+            "id": "master",
+            "min_level": 31,
+            "max_level": 50,
+            "scale": 1.05,
+            "evolution_name": "Master"
+          },
+          {
+            "id": "legend",
+            "min_level": 51,
+            "max_level": 999,
+            "scale": 1.1,
+            "evolution_name": "Legend"
+          }
+        ],
+        "xp_multiplier": 1.05
+      },
+      "base_stats": {
+        "friendliness": 80,
+        "curiosity": 75,
+        "playfulness": 75,
+        "calmness": 70
+      },
+      "expressions": [
+        "happy",
+        "excited",
+        "proud",
+        "curious",
+        "surprised",
+        "thinking",
+        "encouraging",
+        "relaxed",
+        "sleepy",
+        "affectionate"
+      ],
+      "animation_set": "wimm_pet_base_v1",
+      "rig_id": "rig_deer_v1",
+      "assets": {
+        "portrait": "assets/characters/lumi/portraits/lumi_portrait.png",
+        "icon": "assets/characters/lumi/icons/lumi_icon.png",
+        "model_glb": "assets/characters/lumi/models/lumi_baby.glb",
+        "stage_models": {
+          "baby": "assets/characters/lumi/models/lumi_baby.glb",
+          "young": "assets/characters/lumi/models/lumi_young.glb",
+          "explorer": "assets/characters/lumi/models/lumi_explorer.glb",
+          "adventurer": "assets/characters/lumi/models/lumi_adventurer.glb",
+          "master": "assets/characters/lumi/models/lumi_master.glb",
+          "legend": "assets/characters/lumi/models/lumi_legend.glb"
+        },
+        "thumbnail": "assets/characters/lumi/icons/lumi_icon.png"
+      },
+      "asset_status": "static_glb_and_png_ready_procedural_animation_no_skeletal_rig",
+      "supported_slots": [
+        "head",
+        "neck",
+        "body",
+        "back",
+        "special"
+      ],
+      "default_equipment": []
+    },
+    {
+      "id": "pet_toto",
+      "slug": "toto",
+      "display_name": {
+        "en": "Toto",
+        "vi": "Toto"
+      },
+      "species": "otter",
+      "rarity": "uncommon",
+      "description": {
+        "en": "A cheerful companion who celebrates learning and adaptation.",
+        "vi": "A cheerful companion who celebrates learning and adaptation."
+      },
+      "personality_tags": [
+        "playful",
+        "social",
+        "resourceful"
+      ],
+      "lore": "Playful, social, resourceful",
+      "palette": {
+        "primary": "#8A624C",
+        "secondary": "#F2E4D3",
+        "accent": "#6CA7A0",
+        "outline": "#34443D",
+        "eye": "#2C2928"
+      },
+      "unlock": {
+        "condition": {
+          "type": "player_level",
+          "value": 15
+        },
+        "gem_price": 0,
+        "is_default": false
+      },
+      "progression": {
+        "stages": [
+          {
+            "id": "baby",
+            "min_level": 1,
+            "max_level": 5,
+            "scale": 0.78,
+            "evolution_name": "Little Friend"
+          },
+          {
+            "id": "young",
+            "min_level": 6,
+            "max_level": 10,
+            "scale": 0.88,
+            "evolution_name": "Growing Friend"
+          },
+          {
+            "id": "explorer",
+            "min_level": 11,
+            "max_level": 20,
+            "scale": 0.96,
+            "evolution_name": "Explorer"
+          },
+          {
+            "id": "adventurer",
+            "min_level": 21,
+            "max_level": 30,
+            "scale": 1.0,
+            "evolution_name": "Adventurer"
+          },
+          {
+            "id": "master",
+            "min_level": 31,
+            "max_level": 50,
+            "scale": 1.05,
+            "evolution_name": "Master"
+          },
+          {
+            "id": "legend",
+            "min_level": 51,
+            "max_level": 999,
+            "scale": 1.1,
+            "evolution_name": "Legend"
+          }
+        ],
+        "xp_multiplier": 1.05
+      },
+      "base_stats": {
+        "friendliness": 80,
+        "curiosity": 75,
+        "playfulness": 75,
+        "calmness": 70
+      },
+      "expressions": [
+        "happy",
+        "excited",
+        "proud",
+        "curious",
+        "surprised",
+        "thinking",
+        "encouraging",
+        "relaxed",
+        "sleepy",
+        "affectionate"
+      ],
+      "animation_set": "wimm_pet_base_v1",
+      "rig_id": "rig_otter_v1",
+      "assets": {
+        "portrait": "assets/characters/toto/portraits/toto_portrait.png",
+        "icon": "assets/characters/toto/icons/toto_icon.png",
+        "model_glb": "assets/characters/toto/models/toto_baby.glb",
+        "stage_models": {
+          "baby": "assets/characters/toto/models/toto_baby.glb",
+          "young": "assets/characters/toto/models/toto_young.glb",
+          "explorer": "assets/characters/toto/models/toto_explorer.glb",
+          "adventurer": "assets/characters/toto/models/toto_adventurer.glb",
+          "master": "assets/characters/toto/models/toto_master.glb",
+          "legend": "assets/characters/toto/models/toto_legend.glb"
+        },
+        "thumbnail": "assets/characters/toto/icons/toto_icon.png"
+      },
+      "asset_status": "static_glb_and_png_ready_procedural_animation_no_skeletal_rig",
+      "supported_slots": [
+        "head",
+        "neck",
+        "body",
+        "back",
+        "special"
+      ],
+      "default_equipment": []
+    },
+    {
+      "id": "pet_pipi",
+      "slug": "pipi",
+      "display_name": {
+        "en": "Pipi",
+        "vi": "Pipi"
+      },
+      "species": "chick",
+      "rarity": "rare",
+      "description": {
+        "en": "A little ray of sunshine for every new beginning.",
+        "vi": "A little ray of sunshine for every new beginning."
+      },
+      "personality_tags": [
+        "bright",
+        "upbeat",
+        "resilient"
+      ],
+      "lore": "Bright, upbeat, resilient",
+      "palette": {
+        "primary": "#E8C64A",
+        "secondary": "#FFF4C9",
+        "accent": "#83A86B",
+        "outline": "#34443D",
+        "eye": "#2C2928"
+      },
+      "unlock": {
+        "condition": {
+          "type": "mission_claimed",
+          "mission_id": "unlock_pipi"
+        },
+        "gem_price": 0,
+        "is_default": false
+      },
+      "progression": {
+        "stages": [
+          {
+            "id": "baby",
+            "min_level": 1,
+            "max_level": 5,
+            "scale": 0.78,
+            "evolution_name": "Little Friend"
+          },
+          {
+            "id": "young",
+            "min_level": 6,
+            "max_level": 10,
+            "scale": 0.88,
+            "evolution_name": "Growing Friend"
+          },
+          {
+            "id": "explorer",
+            "min_level": 11,
+            "max_level": 20,
+            "scale": 0.96,
+            "evolution_name": "Explorer"
+          },
+          {
+            "id": "adventurer",
+            "min_level": 21,
+            "max_level": 30,
+            "scale": 1.0,
+            "evolution_name": "Adventurer"
+          },
+          {
+            "id": "master",
+            "min_level": 31,
+            "max_level": 50,
+            "scale": 1.05,
+            "evolution_name": "Master"
+          },
+          {
+            "id": "legend",
+            "min_level": 51,
+            "max_level": 999,
+            "scale": 1.1,
+            "evolution_name": "Legend"
+          }
+        ],
+        "xp_multiplier": 1.1
+      },
+      "base_stats": {
+        "friendliness": 80,
+        "curiosity": 75,
+        "playfulness": 75,
+        "calmness": 70
+      },
+      "expressions": [
+        "happy",
+        "excited",
+        "proud",
+        "curious",
+        "surprised",
+        "thinking",
+        "encouraging",
+        "relaxed",
+        "sleepy",
+        "affectionate"
+      ],
+      "animation_set": "wimm_pet_base_v1",
+      "rig_id": "rig_chick_v1",
+      "assets": {
+        "portrait": "assets/characters/pipi/portraits/pipi_portrait.png",
+        "icon": "assets/characters/pipi/icons/pipi_icon.png",
+        "model_glb": "assets/characters/pipi/models/pipi_baby.glb",
+        "stage_models": {
+          "baby": "assets/characters/pipi/models/pipi_baby.glb",
+          "young": "assets/characters/pipi/models/pipi_young.glb",
+          "explorer": "assets/characters/pipi/models/pipi_explorer.glb",
+          "adventurer": "assets/characters/pipi/models/pipi_adventurer.glb",
+          "master": "assets/characters/pipi/models/pipi_master.glb",
+          "legend": "assets/characters/pipi/models/pipi_legend.glb"
+        },
+        "thumbnail": "assets/characters/pipi/icons/pipi_icon.png"
+      },
+      "asset_status": "static_glb_and_png_ready_procedural_animation_no_skeletal_rig",
+      "supported_slots": [
+        "head",
+        "neck",
+        "body",
+        "back",
+        "special"
+      ],
+      "default_equipment": []
+    },
+    {
+      "id": "pet_nori",
+      "slug": "nori",
+      "display_name": {
+        "en": "Nori",
+        "vi": "Nori"
+      },
+      "species": "hedgehog",
+      "rarity": "rare",
+      "description": {
+        "en": "A careful planner who finds joy in steady progress.",
+        "vi": "A careful planner who finds joy in steady progress."
+      },
+      "personality_tags": [
+        "thoughtful",
+        "careful",
+        "determined"
+      ],
+      "lore": "Thoughtful, careful, determined",
+      "palette": {
+        "primary": "#9B765D",
+        "secondary": "#F3E6D6",
+        "accent": "#8DAA8C",
+        "outline": "#34443D",
+        "eye": "#2C2928"
+      },
+      "unlock": {
+        "condition": {
+          "type": "achievement_count",
+          "value": 2
+        },
+        "gem_price": 0,
+        "is_default": false
+      },
+      "progression": {
+        "stages": [
+          {
+            "id": "baby",
+            "min_level": 1,
+            "max_level": 5,
+            "scale": 0.78,
+            "evolution_name": "Little Friend"
+          },
+          {
+            "id": "young",
+            "min_level": 6,
+            "max_level": 10,
+            "scale": 0.88,
+            "evolution_name": "Growing Friend"
+          },
+          {
+            "id": "explorer",
+            "min_level": 11,
+            "max_level": 20,
+            "scale": 0.96,
+            "evolution_name": "Explorer"
+          },
+          {
+            "id": "adventurer",
+            "min_level": 21,
+            "max_level": 30,
+            "scale": 1.0,
+            "evolution_name": "Adventurer"
+          },
+          {
+            "id": "master",
+            "min_level": 31,
+            "max_level": 50,
+            "scale": 1.05,
+            "evolution_name": "Master"
+          },
+          {
+            "id": "legend",
+            "min_level": 51,
+            "max_level": 999,
+            "scale": 1.1,
+            "evolution_name": "Legend"
+          }
+        ],
+        "xp_multiplier": 1.1
+      },
+      "base_stats": {
+        "friendliness": 80,
+        "curiosity": 75,
+        "playfulness": 75,
+        "calmness": 70
+      },
+      "expressions": [
+        "happy",
+        "excited",
+        "proud",
+        "curious",
+        "surprised",
+        "thinking",
+        "encouraging",
+        "relaxed",
+        "sleepy",
+        "affectionate"
+      ],
+      "animation_set": "wimm_pet_base_v1",
+      "rig_id": "rig_hedgehog_v1",
+      "assets": {
+        "portrait": "assets/characters/nori/portraits/nori_portrait.png",
+        "icon": "assets/characters/nori/icons/nori_icon.png",
+        "model_glb": "assets/characters/nori/models/nori_baby.glb",
+        "stage_models": {
+          "baby": "assets/characters/nori/models/nori_baby.glb",
+          "young": "assets/characters/nori/models/nori_young.glb",
+          "explorer": "assets/characters/nori/models/nori_explorer.glb",
+          "adventurer": "assets/characters/nori/models/nori_adventurer.glb",
+          "master": "assets/characters/nori/models/nori_master.glb",
+          "legend": "assets/characters/nori/models/nori_legend.glb"
+        },
+        "thumbnail": "assets/characters/nori/icons/nori_icon.png"
+      },
+      "asset_status": "static_glb_and_png_ready_procedural_animation_no_skeletal_rig",
+      "supported_slots": [
+        "head",
+        "neck",
+        "body",
+        "back",
+        "special"
+      ],
+      "default_equipment": []
+    },
+    {
+      "id": "pet_sora",
+      "slug": "sora",
+      "display_name": {
+        "en": "Sora",
+        "vi": "Sora"
+      },
+      "species": "owl",
+      "rarity": "epic",
+      "description": {
+        "en": "A wise night-time companion who loves reviewing the day's journey.",
+        "vi": "A wise night-time companion who loves reviewing the day's journey."
+      },
+      "personality_tags": [
+        "wise",
+        "observant",
+        "reassuring"
+      ],
+      "lore": "Wise, observant, reassuring",
+      "palette": {
+        "primary": "#7D82A8",
+        "secondary": "#F2EAF0",
+        "accent": "#D9B66F",
+        "outline": "#34443D",
+        "eye": "#2C2928"
+      },
+      "unlock": {
+        "condition": {
+          "type": "player_level",
+          "value": 25
+        },
+        "gem_price": 0,
+        "is_default": false
+      },
+      "progression": {
+        "stages": [
+          {
+            "id": "baby",
+            "min_level": 1,
+            "max_level": 5,
+            "scale": 0.78,
+            "evolution_name": "Little Friend"
+          },
+          {
+            "id": "young",
+            "min_level": 6,
+            "max_level": 10,
+            "scale": 0.88,
+            "evolution_name": "Growing Friend"
+          },
+          {
+            "id": "explorer",
+            "min_level": 11,
+            "max_level": 20,
+            "scale": 0.96,
+            "evolution_name": "Explorer"
+          },
+          {
+            "id": "adventurer",
+            "min_level": 21,
+            "max_level": 30,
+            "scale": 1.0,
+            "evolution_name": "Adventurer"
+          },
+          {
+            "id": "master",
+            "min_level": 31,
+            "max_level": 50,
+            "scale": 1.05,
+            "evolution_name": "Master"
+          },
+          {
+            "id": "legend",
+            "min_level": 51,
+            "max_level": 999,
+            "scale": 1.1,
+            "evolution_name": "Legend"
+          }
+        ],
+        "xp_multiplier": 1.15
+      },
+      "base_stats": {
+        "friendliness": 80,
+        "curiosity": 75,
+        "playfulness": 75,
+        "calmness": 70
+      },
+      "expressions": [
+        "happy",
+        "excited",
+        "proud",
+        "curious",
+        "surprised",
+        "thinking",
+        "encouraging",
+        "relaxed",
+        "sleepy",
+        "affectionate"
+      ],
+      "animation_set": "wimm_pet_base_v1",
+      "rig_id": "rig_owl_v1",
+      "assets": {
+        "portrait": "assets/characters/sora/portraits/sora_portrait.png",
+        "icon": "assets/characters/sora/icons/sora_icon.png",
+        "model_glb": "assets/characters/sora/models/sora_baby.glb",
+        "stage_models": {
+          "baby": "assets/characters/sora/models/sora_baby.glb",
+          "young": "assets/characters/sora/models/sora_young.glb",
+          "explorer": "assets/characters/sora/models/sora_explorer.glb",
+          "adventurer": "assets/characters/sora/models/sora_adventurer.glb",
+          "master": "assets/characters/sora/models/sora_master.glb",
+          "legend": "assets/characters/sora/models/sora_legend.glb"
+        },
+        "thumbnail": "assets/characters/sora/icons/sora_icon.png"
+      },
+      "asset_status": "static_glb_and_png_ready_procedural_animation_no_skeletal_rig",
+      "supported_slots": [
+        "head",
+        "neck",
+        "body",
+        "back",
+        "special"
+      ],
+      "default_equipment": []
+    },
+    {
+      "id": "pet_aria",
+      "slug": "aria",
+      "display_name": {
+        "en": "Aria",
+        "vi": "Aria"
+      },
+      "species": "unicorn",
+      "rarity": "legendary",
+      "description": {
+        "en": "A rare dreamer who represents long-term goals and personal milestones.",
+        "vi": "A rare dreamer who represents long-term goals and personal milestones."
+      },
+      "personality_tags": [
+        "imaginative",
+        "graceful",
+        "inspiring"
+      ],
+      "lore": "Imaginative, graceful, inspiring",
+      "palette": {
+        "primary": "#A88CCB",
+        "secondary": "#FFF2F8",
+        "accent": "#D9B66F",
+        "outline": "#34443D",
+        "eye": "#2C2928"
+      },
+      "unlock": {
+        "condition": {
+          "type": "achievement_count",
+          "value": 3
+        },
+        "gem_price": 0,
+        "is_default": false
+      },
+      "progression": {
+        "stages": [
+          {
+            "id": "baby",
+            "min_level": 1,
+            "max_level": 5,
+            "scale": 0.78,
+            "evolution_name": "Little Friend"
+          },
+          {
+            "id": "young",
+            "min_level": 6,
+            "max_level": 10,
+            "scale": 0.88,
+            "evolution_name": "Growing Friend"
+          },
+          {
+            "id": "explorer",
+            "min_level": 11,
+            "max_level": 20,
+            "scale": 0.96,
+            "evolution_name": "Explorer"
+          },
+          {
+            "id": "adventurer",
+            "min_level": 21,
+            "max_level": 30,
+            "scale": 1.0,
+            "evolution_name": "Adventurer"
+          },
+          {
+            "id": "master",
+            "min_level": 31,
+            "max_level": 50,
+            "scale": 1.05,
+            "evolution_name": "Master"
+          },
+          {
+            "id": "legend",
+            "min_level": 51,
+            "max_level": 999,
+            "scale": 1.1,
+            "evolution_name": "Legend"
+          }
+        ],
+        "xp_multiplier": 1.2
+      },
+      "base_stats": {
+        "friendliness": 80,
+        "curiosity": 75,
+        "playfulness": 75,
+        "calmness": 70
+      },
+      "expressions": [
+        "happy",
+        "excited",
+        "proud",
+        "curious",
+        "surprised",
+        "thinking",
+        "encouraging",
+        "relaxed",
+        "sleepy",
+        "affectionate"
+      ],
+      "animation_set": "wimm_pet_base_v1",
+      "rig_id": "rig_unicorn_v1",
+      "assets": {
+        "portrait": "assets/characters/aria/portraits/aria_portrait.png",
+        "icon": "assets/characters/aria/icons/aria_icon.png",
+        "model_glb": "assets/characters/aria/models/aria_baby.glb",
+        "stage_models": {
+          "baby": "assets/characters/aria/models/aria_baby.glb",
+          "young": "assets/characters/aria/models/aria_young.glb",
+          "explorer": "assets/characters/aria/models/aria_explorer.glb",
+          "adventurer": "assets/characters/aria/models/aria_adventurer.glb",
+          "master": "assets/characters/aria/models/aria_master.glb",
+          "legend": "assets/characters/aria/models/aria_legend.glb"
+        },
+        "thumbnail": "assets/characters/aria/icons/aria_icon.png"
+      },
+      "asset_status": "static_glb_and_png_ready_procedural_animation_no_skeletal_rig",
+      "supported_slots": [
+        "head",
+        "neck",
+        "body",
+        "back",
+        "special"
+      ],
+      "default_equipment": []
+    }
+  ]
+}

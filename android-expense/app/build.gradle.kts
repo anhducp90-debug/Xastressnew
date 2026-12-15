@@ -12,8 +12,8 @@ android {
         applicationId = "com.chitieu.app"
         minSdk = 28
         targetSdk = 35
-        versionCode = 4
-        versionName = "3.0"
+        versionCode = 5
+        versionName = "4.0"
     }
 
     buildTypes {

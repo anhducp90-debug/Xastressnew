@@ -144,7 +144,7 @@ fun DashboardScreen(
         pendings = repo.pendings()
         debts = repo.debts()
         health = FinancialHealth.load(repo)
-        life = if (AppSettings.lifeEnabled) loadLife(repo).takeIf { it.activated } else null
+        life = if (AppSettings.lifeEnabled) loadLife(repo, com.chitieu.app.life.Catalog.get(context)).takeIf { it.activated } else null
     }
     // Chào mừng trở lại sau ≥3 ngày (một lần mỗi lần mở app)
     LaunchedEffect(life?.activated) {

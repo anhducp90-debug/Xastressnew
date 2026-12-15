@@ -31,6 +31,12 @@ class BackupTest {
         val debtId = repo.saveDebt(Debt(direction = DebtDirection.I_OWE, person = "Олег", amount = 7_000_00, note = "", createdAt = 1, dueAt = 99))
         repo.addPayment(repo.debt(debtId)!!, 2_000_00, 3, "", recordTransaction = false)
 
+        // Dữ liệu game
+        repo.setProfile("active_pet", "pet_mimi")
+        repo.grant("item:hat_scholar", 120, -40, "test", petId = "pet_mimi")
+        repo.db.execSQL("INSERT INTO pet_equipment(pet_id, slot, item_id) VALUES('pet_mimi','head','hat_scholar')")
+        repo.setPlaced("lamp_warm", true)
+
         val file = File(ctx.cacheDir, "b.zip")
         val info = Backup.export(ctx, repo, Uri.fromFile(file))
         assertEquals(3, info.transactions)
@@ -41,6 +47,7 @@ class BackupTest {
         repo.save(Transaction(periodId = repo.currentPeriod().id, type = TxType.EXPENSE, amount = 999_00, note = "x", createdAt = 4))
         img.delete()
         repo.deleteDebt(debtId)
+        repo.resetGame()
         AppSettings.updateCurrency(CURRENCIES.first { it.code == "VND" })
 
         assertEquals(3, Backup.inspect(ctx, Uri.fromFile(file)).transactions)
@@ -60,6 +67,11 @@ class BackupTest {
         assertEquals("Олег", d.person)
         assertEquals(5_000_00L, d.remaining)
         assertEquals(99L, d.dueAt)
+        assertEquals("pet_mimi", repo.profile("active_pet"))
+        assertEquals("hat_scholar", repo.equipment("pet_mimi")["head"])
+        assertEquals(Wallet(120, -40), repo.wallet())
+        assertTrue("lamp_warm" in repo.roomItems())
+        assertEquals(120, repo.petXp(com.chitieu.app.life.Catalog.get(ctx).character("pet_mimi"), com.chitieu.app.life.Catalog.get(ctx)))
     }
 
     @Test

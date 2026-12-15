@@ -1,0 +1,763 @@
+{
+  "pack_id": "wimm_life_production_ready",
+  "version": "3.0.0",
+  "character_count": 12,
+  "character_stage_model_count": 72,
+  "item_model_count": 15,
+  "icon_count": 39,
+  "formats": [
+    "JSON",
+    "GLB",
+    "PNG",
+    "JavaScript",
+    "Markdown",
+    "CSV"
+  ],
+  "asset_files": [
+    {
+      "path": "README_INTEGRATION.md",
+      "bytes": 3136,
+      "type": "md"
+    },
+    {
+      "path": "schemas/character-catalog.schema.json",
+      "bytes": 2474,
+      "type": "json"
+    },
+    {
+      "path": "data/locales.json",
+      "bytes": 855,
+      "type": "json"
+    },
+    {
+      "path": "data/economy.json",
+      "bytes": 1671,
+      "type": "json"
+    },
+    {
+      "path": "data/character_roster.csv",
+      "bytes": 1189,
+      "type": "csv"
+    },
+    {
+      "path": "data/missions.json",
+      "bytes": 2897,
+      "type": "json"
+    },
+    {
+      "path": "data/items.json",
+      "bytes": 7546,
+      "type": "json"
+    },
+    {
+      "path": "data/animations.json",
+      "bytes": 4642,
+      "type": "json"
+    },
+    {
+      "path": "data/characters.json",
+      "bytes": 42693,
+      "type": "json"
+    },
+    {
+      "path": "docs/3d-production-checklist.md",
+      "bytes": 574,
+      "type": "md"
+    },
+    {
+      "path": "examples/finance-event.example.json",
+      "bytes": 599,
+      "type": "json"
+    },
+    {
+      "path": "examples/api-contract.examples.json",
+      "bytes": 1165,
+      "type": "json"
+    },
+    {
+      "path": "assets/characters/wimmi/portraits/wimmi_portrait.png",
+      "bytes": 17766,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/wimmi/icons/wimmi_icon.png",
+      "bytes": 17766,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/wimmi/models/wimmi_master.glb",
+      "bytes": 63100,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/wimmi/models/wimmi_explorer.glb",
+      "bytes": 63104,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/wimmi/models/wimmi_baby.glb",
+      "bytes": 63116,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/wimmi/models/wimmi_adventurer.glb",
+      "bytes": 63108,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/wimmi/models/wimmi_young.glb",
+      "bytes": 63164,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/wimmi/models/wimmi_legend.glb",
+      "bytes": 63156,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/aria/portraits/aria_portrait.png",
+      "bytes": 18017,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/aria/icons/aria_icon.png",
+      "bytes": 18017,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/aria/models/aria_adventurer.glb",
+      "bytes": 63992,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/aria/models/aria_legend.glb",
+      "bytes": 64056,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/aria/models/aria_young.glb",
+      "bytes": 64064,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/aria/models/aria_explorer.glb",
+      "bytes": 64004,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/aria/models/aria_baby.glb",
+      "bytes": 64032,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/aria/models/aria_master.glb",
+      "bytes": 64004,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/bunbun/portraits/bunbun_portrait.png",
+      "bytes": 18015,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/bunbun/icons/bunbun_icon.png",
+      "bytes": 18015,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/bunbun/models/bunbun_baby.glb",
+      "bytes": 63148,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/bunbun/models/bunbun_master.glb",
+      "bytes": 63112,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/bunbun/models/bunbun_adventurer.glb",
+      "bytes": 63116,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/bunbun/models/bunbun_explorer.glb",
+      "bytes": 63112,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/bunbun/models/bunbun_young.glb",
+      "bytes": 63148,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/bunbun/models/bunbun_legend.glb",
+      "bytes": 63132,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/nori/portraits/nori_portrait.png",
+      "bytes": 17423,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/nori/icons/nori_icon.png",
+      "bytes": 17423,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/nori/models/nori_adventurer.glb",
+      "bytes": 64276,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/nori/models/nori_legend.glb",
+      "bytes": 64540,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/nori/models/nori_master.glb",
+      "bytes": 64572,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/nori/models/nori_explorer.glb",
+      "bytes": 64420,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/nori/models/nori_baby.glb",
+      "bytes": 64700,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/nori/models/nori_young.glb",
+      "bytes": 64544,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/pipi/portraits/pipi_portrait.png",
+      "bytes": 17464,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/pipi/icons/pipi_icon.png",
+      "bytes": 17464,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/pipi/models/pipi_adventurer.glb",
+      "bytes": 52824,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/pipi/models/pipi_young.glb",
+      "bytes": 52872,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/pipi/models/pipi_explorer.glb",
+      "bytes": 52844,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/pipi/models/pipi_baby.glb",
+      "bytes": 52860,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/pipi/models/pipi_legend.glb",
+      "bytes": 52844,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/pipi/models/pipi_master.glb",
+      "bytes": 52852,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/sora/portraits/sora_portrait.png",
+      "bytes": 17768,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/sora/icons/sora_icon.png",
+      "bytes": 17768,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/sora/models/sora_baby.glb",
+      "bytes": 57128,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/sora/models/sora_young.glb",
+      "bytes": 57192,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/sora/models/sora_legend.glb",
+      "bytes": 57168,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/sora/models/sora_explorer.glb",
+      "bytes": 57116,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/sora/models/sora_adventurer.glb",
+      "bytes": 57088,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/sora/models/sora_master.glb",
+      "bytes": 57116,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/pando/portraits/pando_portrait.png",
+      "bytes": 17759,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/pando/icons/pando_icon.png",
+      "bytes": 17759,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/pando/models/pando_baby.glb",
+      "bytes": 66784,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/pando/models/pando_legend.glb",
+      "bytes": 66760,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/pando/models/pando_explorer.glb",
+      "bytes": 66768,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/pando/models/pando_adventurer.glb",
+      "bytes": 66748,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/pando/models/pando_master.glb",
+      "bytes": 66772,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/pando/models/pando_young.glb",
+      "bytes": 66784,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/lumi/portraits/lumi_portrait.png",
+      "bytes": 17769,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/lumi/icons/lumi_icon.png",
+      "bytes": 17769,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/lumi/models/lumi_explorer.glb",
+      "bytes": 64856,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/lumi/models/lumi_baby.glb",
+      "bytes": 64868,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/lumi/models/lumi_young.glb",
+      "bytes": 64912,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/lumi/models/lumi_adventurer.glb",
+      "bytes": 64824,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/lumi/models/lumi_master.glb",
+      "bytes": 64824,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/lumi/models/lumi_legend.glb",
+      "bytes": 64872,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/bobi/portraits/bobi_portrait.png",
+      "bytes": 17166,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/bobi/icons/bobi_icon.png",
+      "bytes": 17166,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/bobi/models/bobi_legend.glb",
+      "bytes": 61168,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/bobi/models/bobi_master.glb",
+      "bytes": 61180,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/bobi/models/bobi_young.glb",
+      "bytes": 61188,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/bobi/models/bobi_explorer.glb",
+      "bytes": 61168,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/bobi/models/bobi_adventurer.glb",
+      "bytes": 61180,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/bobi/models/bobi_baby.glb",
+      "bytes": 61192,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/kiko/portraits/kiko_portrait.png",
+      "bytes": 17397,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/kiko/icons/kiko_icon.png",
+      "bytes": 17397,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/kiko/models/kiko_explorer.glb",
+      "bytes": 63580,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/kiko/models/kiko_legend.glb",
+      "bytes": 63572,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/kiko/models/kiko_master.glb",
+      "bytes": 63592,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/kiko/models/kiko_young.glb",
+      "bytes": 63596,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/kiko/models/kiko_adventurer.glb",
+      "bytes": 63576,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/kiko/models/kiko_baby.glb",
+      "bytes": 63604,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/toto/portraits/toto_portrait.png",
+      "bytes": 17411,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/toto/icons/toto_icon.png",
+      "bytes": 17411,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/toto/models/toto_legend.glb",
+      "bytes": 61192,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/toto/models/toto_baby.glb",
+      "bytes": 61220,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/toto/models/toto_adventurer.glb",
+      "bytes": 61212,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/toto/models/toto_master.glb",
+      "bytes": 61208,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/toto/models/toto_young.glb",
+      "bytes": 61216,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/toto/models/toto_explorer.glb",
+      "bytes": 61200,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/mimi/portraits/mimi_portrait.png",
+      "bytes": 17760,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/mimi/icons/mimi_icon.png",
+      "bytes": 17760,
+      "type": "png"
+    },
+    {
+      "path": "assets/characters/mimi/models/mimi_explorer.glb",
+      "bytes": 63112,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/mimi/models/mimi_master.glb",
+      "bytes": 63112,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/mimi/models/mimi_legend.glb",
+      "bytes": 63164,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/mimi/models/mimi_baby.glb",
+      "bytes": 63124,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/mimi/models/mimi_young.glb",
+      "bytes": 63172,
+      "type": "glb"
+    },
+    {
+      "path": "assets/characters/mimi/models/mimi_adventurer.glb",
+      "bytes": 63116,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/items/backpack_mini.glb",
+      "bytes": 7456,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/items/chest_basic.glb",
+      "bytes": 1284,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/items/outfit_signature_scarf.glb",
+      "bytes": 7464,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/items/sofa_forest.glb",
+      "bytes": 1284,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/items/crown_legend.glb",
+      "bytes": 7456,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/items/bow_garden.glb",
+      "bytes": 7456,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/items/glasses_round.glb",
+      "bytes": 7456,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/items/lamp_warm.glb",
+      "bytes": 2356,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/items/pond_little.glb",
+      "bytes": 7440,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/items/hat_explorer.glb",
+      "bytes": 7456,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/items/scarf_winter.glb",
+      "bytes": 7456,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/items/bed_mossy.glb",
+      "bytes": 1256,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/items/tree_apple.glb",
+      "bytes": 7440,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/items/hat_scholar.glb",
+      "bytes": 7456,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/items/wings_dream.glb",
+      "bytes": 7456,
+      "type": "glb"
+    },
+    {
+      "path": "assets/shared/icons/hat_explorer.png",
+      "bytes": 2064,
+      "type": "png"
+    },
+    {
+      "path": "assets/shared/icons/backpack_mini.png",
+      "bytes": 2064,
+      "type": "png"
+    },
+    {
+      "path": "assets/shared/icons/tree_apple.png",
+      "bytes": 2112,
+      "type": "png"
+    },
+    {
+      "path": "assets/shared/icons/bed_mossy.png",
+      "bytes": 2064,
+      "type": "png"
+    },
+    {
+      "path": "assets/shared/icons/scarf_winter.png",
+      "bytes": 2064,
+      "type": "png"
+    },
+    {
+      "path": "assets/shared/icons/outfit_signature_scarf.png",
+      "bytes": 2112,
+      "type": "png"
+    },
+    {
+      "path": "assets/shared/icons/lamp_warm.png",
+      "bytes": 2064,
+      "type": "png"
+    },
+    {
+      "path": "assets/shared/icons/pond_little.png",
+      "bytes": 2112,
+      "type": "png"
+    },
+    {
+      "path": "assets/shared/icons/bow_garden.png",
+      "bytes": 2064,
+      "type": "png"
+    },
+    {
+      "path": "assets/shared/icons/sofa_forest.png",
+      "bytes": 2064,
+      "type": "png"
+    },
+    {
+      "path": "assets/shared/icons/wings_dream.png",
+      "bytes": 2064,
+      "type": "png"
+    },
+    {
+      "path": "assets/shared/icons/crown_legend.png",
+      "bytes": 2064,
+      "type": "png"
+    },
+    {
+      "path": "assets/shared/icons/chest_basic.png",
+      "bytes": 2064,
+      "type": "png"
+    },
+    {
+      "path": "assets/shared/icons/glasses_round.png",
+      "bytes": 2064,
+      "type": "png"
+    },
+    {
+      "path": "assets/shared/icons/hat_scholar.png",
+      "bytes": 2064,
+      "type": "png"
+    },
+    {
+      "path": "legacy_v1/WIMM_LIFE_Full_Asset_Pack_v1/README.md",
+      "bytes": 1850,
+      "type": "md"
+    },
+    {
+      "path": "legacy_v1/WIMM_LIFE_Full_Asset_Pack_v1/art_reference/wimm_life_asset_catalog.png",
+      "bytes": 2701840,
+      "type": "png"
+    },
+    {
+      "path": "legacy_v1/WIMM_LIFE_Full_Asset_Pack_v1/art_reference/wimm_life_asset_overview.png",
+      "bytes": 2263396,
+      "type": "png"
+    },
+    {
+      "path": "legacy_v1/WIMM_LIFE_Full_Asset_Pack_v1/data/asset_manifest.json",
+      "bytes": 1134,
+      "type": "json"
+    },
+    {
+      "path": "legacy_v1/WIMM_LIFE_Full_Asset_Pack_v1/data/missions.json",
+      "bytes": 2332,
+      "type": "json"
+    },
+    {
+      "path": "legacy_v1/WIMM_LIFE_Full_Asset_Pack_v1/data/items.json",
+      "bytes": 3602,
+      "type": "json"
+    },
+    {
+      "path": "legacy_v1/WIMM_LIFE_Full_Asset_Pack_v1/data/pets.json",
+      "bytes": 3500,
+      "type": "json"
+    },
+    {
+      "path": "legacy_v1/WIMM_LIFE_Full_Asset_Pack_v1/data/animations.json",
+      "bytes": 1811,
+      "type": "json"
+    },
+    {
+      "path": "integration/threejs/README.md",
+      "bytes": 894,
+      "type": "md"
+    },
+    {
+      "path": "integration/threejs/wimm-pet-loader.js",
+      "bytes": 2431,
+      "type": "js"
+    }
+  ],
+  "limitations": [
+    "Character GLBs are static stylized meshes; they do not contain skeletal skinning or authored animation clips.",
+    "Animation recipes in data/animations.json and integration/threejs/wimm-pet-loader.js provide procedural whole-model movement.",
+    "The supplied low-poly stylized models are integration-ready starting assets and may need art polish/optimization before commercial release."
+  ]
+}

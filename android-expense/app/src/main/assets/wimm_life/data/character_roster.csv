@@ -1,0 +1,13 @@
+﻿id,name,species,rarity,unlock_type,unlock_value,default,asset_status
+pet_wimmi,Wimmi,fox,common,starter,True,True,metadata_ready_model_export_required
+pet_mimi,Mimi,cat,common,mission_claimed,unlock_mimi,False,metadata_ready_model_export_required
+pet_bunbun,Bunbun,rabbit,common,mission_claimed,unlock_bunbun,False,metadata_ready_model_export_required
+pet_bobi,Bobi,dog,common,mission_claimed,unlock_bobi,False,metadata_ready_model_export_required
+pet_pando,Pando,panda,uncommon,player_level,10,False,metadata_ready_model_export_required
+pet_kiko,Kiko,red_panda,uncommon,player_level,12,False,metadata_ready_model_export_required
+pet_lumi,Lumi,deer,uncommon,achievement_count,1,False,metadata_ready_model_export_required
+pet_toto,Toto,otter,uncommon,player_level,15,False,metadata_ready_model_export_required
+pet_pipi,Pipi,chick,rare,mission_claimed,unlock_pipi,False,metadata_ready_model_export_required
+pet_nori,Nori,hedgehog,rare,achievement_count,2,False,metadata_ready_model_export_required
+pet_sora,Sora,owl,epic,player_level,25,False,metadata_ready_model_export_required
+pet_aria,Aria,unicorn,legendary,achievement_count,3,False,metadata_ready_model_export_required

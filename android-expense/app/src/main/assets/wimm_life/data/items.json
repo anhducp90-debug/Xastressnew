@@ -1,0 +1,308 @@
+{
+  "schema_version": "1.0.0",
+  "currencies": [
+    "gem"
+  ],
+  "items": [
+    {
+      "id": "outfit_signature_scarf",
+      "name": {
+        "en": "Wimmi Signature Scarf",
+        "vi": "Wimmi Signature Scarf"
+      },
+      "category": "outfit",
+      "rarity": "common",
+      "price": {
+        "currency": "gem",
+        "amount": 0
+      },
+      "unlock": {
+        "player_level": 1
+      },
+      "equip_slot": "neck",
+      "asset_path": "assets/shared/items/outfit_signature_scarf.glb",
+      "icon_path": "assets/shared/icons/outfit_signature_scarf.png",
+      "asset_status": "export_required"
+    },
+    {
+      "id": "hat_scholar",
+      "name": {
+        "en": "Scholar Cap",
+        "vi": "Scholar Cap"
+      },
+      "category": "hat",
+      "rarity": "common",
+      "price": {
+        "currency": "gem",
+        "amount": 40
+      },
+      "unlock": {
+        "player_level": 3
+      },
+      "equip_slot": "head",
+      "asset_path": "assets/shared/items/hat_scholar.glb",
+      "icon_path": "assets/shared/icons/hat_scholar.png",
+      "asset_status": "export_required"
+    },
+    {
+      "id": "hat_explorer",
+      "name": {
+        "en": "Explorer Hat",
+        "vi": "Explorer Hat"
+      },
+      "category": "hat",
+      "rarity": "common",
+      "price": {
+        "currency": "gem",
+        "amount": 60
+      },
+      "unlock": {
+        "player_level": 6
+      },
+      "equip_slot": "head",
+      "asset_path": "assets/shared/items/hat_explorer.glb",
+      "icon_path": "assets/shared/icons/hat_explorer.png",
+      "asset_status": "export_required"
+    },
+    {
+      "id": "glasses_round",
+      "name": {
+        "en": "Round Glasses",
+        "vi": "Round Glasses"
+      },
+      "category": "glasses",
+      "rarity": "common",
+      "price": {
+        "currency": "gem",
+        "amount": 35
+      },
+      "unlock": {
+        "player_level": 2
+      },
+      "equip_slot": "head",
+      "asset_path": "assets/shared/items/glasses_round.glb",
+      "icon_path": "assets/shared/icons/glasses_round.png",
+      "asset_status": "export_required"
+    },
+    {
+      "id": "scarf_winter",
+      "name": {
+        "en": "Winter Scarf",
+        "vi": "Winter Scarf"
+      },
+      "category": "scarf",
+      "rarity": "uncommon",
+      "price": {
+        "currency": "gem",
+        "amount": 80
+      },
+      "unlock": {
+        "player_level": 8
+      },
+      "equip_slot": "neck",
+      "asset_path": "assets/shared/items/scarf_winter.glb",
+      "icon_path": "assets/shared/icons/scarf_winter.png",
+      "asset_status": "export_required"
+    },
+    {
+      "id": "backpack_mini",
+      "name": {
+        "en": "Mini Explorer Pack",
+        "vi": "Mini Explorer Pack"
+      },
+      "category": "backpack",
+      "rarity": "uncommon",
+      "price": {
+        "currency": "gem",
+        "amount": 100
+      },
+      "unlock": {
+        "player_level": 10
+      },
+      "equip_slot": "back",
+      "asset_path": "assets/shared/items/backpack_mini.glb",
+      "icon_path": "assets/shared/icons/backpack_mini.png",
+      "asset_status": "export_required"
+    },
+    {
+      "id": "crown_legend",
+      "name": {
+        "en": "Legend Crown",
+        "vi": "Legend Crown"
+      },
+      "category": "crown",
+      "rarity": "legendary",
+      "price": {
+        "currency": "gem",
+        "amount": 0
+      },
+      "unlock": {
+        "player_level": 51
+      },
+      "equip_slot": "head",
+      "asset_path": "assets/shared/items/crown_legend.glb",
+      "icon_path": "assets/shared/icons/crown_legend.png",
+      "asset_status": "export_required"
+    },
+    {
+      "id": "bow_garden",
+      "name": {
+        "en": "Garden Bow",
+        "vi": "Garden Bow"
+      },
+      "category": "bow",
+      "rarity": "common",
+      "price": {
+        "currency": "gem",
+        "amount": 55
+      },
+      "unlock": {
+        "player_level": 4
+      },
+      "equip_slot": "head",
+      "asset_path": "assets/shared/items/bow_garden.glb",
+      "icon_path": "assets/shared/icons/bow_garden.png",
+      "asset_status": "export_required"
+    },
+    {
+      "id": "wings_dream",
+      "name": {
+        "en": "Dream Wings",
+        "vi": "Dream Wings"
+      },
+      "category": "special",
+      "rarity": "epic",
+      "price": {
+        "currency": "gem",
+        "amount": 300
+      },
+      "unlock": {
+        "player_level": 25
+      },
+      "equip_slot": "special",
+      "asset_path": "assets/shared/items/wings_dream.glb",
+      "icon_path": "assets/shared/icons/wings_dream.png",
+      "asset_status": "export_required"
+    },
+    {
+      "id": "bed_mossy",
+      "name": {
+        "en": "Mossy Cozy Bed",
+        "vi": "Mossy Cozy Bed"
+      },
+      "category": "furniture",
+      "rarity": "common",
+      "price": {
+        "currency": "gem",
+        "amount": 120
+      },
+      "unlock": {
+        "player_level": 1
+      },
+      "equip_slot": "world",
+      "asset_path": "assets/shared/items/bed_mossy.glb",
+      "icon_path": "assets/shared/icons/bed_mossy.png",
+      "asset_status": "export_required"
+    },
+    {
+      "id": "sofa_forest",
+      "name": {
+        "en": "Forest Sofa",
+        "vi": "Forest Sofa"
+      },
+      "category": "furniture",
+      "rarity": "common",
+      "price": {
+        "currency": "gem",
+        "amount": 150
+      },
+      "unlock": {
+        "player_level": 3
+      },
+      "equip_slot": "world",
+      "asset_path": "assets/shared/items/sofa_forest.glb",
+      "icon_path": "assets/shared/icons/sofa_forest.png",
+      "asset_status": "export_required"
+    },
+    {
+      "id": "lamp_warm",
+      "name": {
+        "en": "Warm Glow Lamp",
+        "vi": "Warm Glow Lamp"
+      },
+      "category": "furniture",
+      "rarity": "common",
+      "price": {
+        "currency": "gem",
+        "amount": 90
+      },
+      "unlock": {
+        "player_level": 2
+      },
+      "equip_slot": "world",
+      "asset_path": "assets/shared/items/lamp_warm.glb",
+      "icon_path": "assets/shared/icons/lamp_warm.png",
+      "asset_status": "export_required"
+    },
+    {
+      "id": "pond_little",
+      "name": {
+        "en": "Little Garden Pond",
+        "vi": "Little Garden Pond"
+      },
+      "category": "garden",
+      "rarity": "uncommon",
+      "price": {
+        "currency": "gem",
+        "amount": 220
+      },
+      "unlock": {
+        "player_level": 10
+      },
+      "equip_slot": "world",
+      "asset_path": "assets/shared/items/pond_little.glb",
+      "icon_path": "assets/shared/icons/pond_little.png",
+      "asset_status": "export_required"
+    },
+    {
+      "id": "tree_apple",
+      "name": {
+        "en": "Apple Tree",
+        "vi": "Apple Tree"
+      },
+      "category": "garden",
+      "rarity": "common",
+      "price": {
+        "currency": "gem",
+        "amount": 100
+      },
+      "unlock": {
+        "player_level": 5
+      },
+      "equip_slot": "world",
+      "asset_path": "assets/shared/items/tree_apple.glb",
+      "icon_path": "assets/shared/icons/tree_apple.png",
+      "asset_status": "export_required"
+    },
+    {
+      "id": "chest_basic",
+      "name": {
+        "en": "Basic Reward Chest",
+        "vi": "Basic Reward Chest"
+      },
+      "category": "reward",
+      "rarity": "common",
+      "price": {
+        "currency": "gem",
+        "amount": 0
+      },
+      "unlock": {
+        "player_level": 1
+      },
+      "equip_slot": "inventory",
+      "asset_path": "assets/shared/items/chest_basic.glb",
+      "icon_path": "assets/shared/icons/chest_basic.png",
+      "asset_status": "export_required"
+    }
+  ]
+}

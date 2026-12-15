@@ -93,3 +93,22 @@ Không bao giờ dùng lời trách móc. Wimmi không buồn hay đau khổ đ�
 Đặt vào `app/src/main/res/drawable-nodpi/`, PNG hoặc WebP nền trong suốt, khuyến nghị 1024×1024:
 `wimmi_happy`, `wimmi_excited`, `wimmi_proud`, `wimmi_curious`, `wimmi_supportive`, `wimmi_relaxed`.
 Thiếu ảnh nào, app dùng hình tạm cho biểu cảm đó.
+
+
+---
+
+## 9. Bản 4.0 — tích hợp gói WIMM_LIFE_Production_Ready_v3 (3D)
+- Gói nằm ở `app/src/main/assets/wimm_life/` với nguyên ID, đường dẫn, cấu trúc JSON. Báo cáo kiểm tra: `WIMM_LIFE_ASSET_REPORT.md`.
+- **Nhiệm vụ**: `missions.json` là gốc (ID, tên, XP/Gem). Nhiệm vụ bổ sung của WIMM có ID `wimm_*`
+  (giữ ngân sách hôm qua, bước tiết kiệm, xem tổng kết tuần, góp mục tiêu 2 ngày/tuần). Mục §2 ở trên được thay bằng giá trị của gói.
+- **Cấp độ**: đường cong 60 cấp và trần mềm 150 XP / 20 Gem mỗi ngày từ `economy.json`.
+  Cấp người chơi = tổng XP; cấp thú = XP nhận khi thú đó đang đồng hành × `xp_multiplier`. Giai đoạn tiến hoá theo `stages` của nhân vật.
+- **Mở khoá nhân vật** theo `characters.json`. Định nghĩa còn thiếu — TẠM THỜI:
+  `unlock_mimi` = ghi giao dịch 3 ngày khác nhau; `unlock_bunbun` = góp mục tiêu lần đầu; `unlock_bobi` = có thói quen 7 ngày khác nhau;
+  `unlock_pipi` = hoàn tất một lần Quyết toán.
+- **Thành tựu** — TẠM THỜI (theo spec §6.4), mỗi cái +10 Gem: First Step, 7-Day Hero, Budget Master, Saving Star (mục tiêu đạt 100%, tạo ≥24h),
+  Financial Explorer, Debt Fighter (trả ≥50% một khoản mình nợ).
+- **Mốc tiết kiệm 25%** (`savings_milestone_25`): mỗi mục tiêu một lần; mục tiêu phải tạo ≥24 giờ (chống tạo mục tiêu nhỏ để lấy thưởng).
+- **Túi đồ**: mua bằng Gem theo `price` và `unlock.player_level`; vật phẩm giá 0 tự có khi đủ cấp. Mỗi thú một bộ trang bị theo `equip_slot`;
+  `default_equipment` mặc sẵn. Nội thất (`world`) đặt/cất trong phòng.
+- **3D**: bộ dựng phần mềm (Canvas) đọc GLB, chuyển động theo `animations.json`, kéo để xoay, ảnh chân dung làm phương án dự phòng khi lỗi.

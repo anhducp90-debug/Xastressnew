@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0.0",
+  "currencies": {
+    "xp": {
+      "purpose": "pet_and_player_progression",
+      "purchasable": false,
+      "transferable": false,
+      "cash_value": false
+    },
+    "gem": {
+      "purpose": "cosmetic_game_items",
+      "purchasable": false,
+      "transferable": false,
+      "cash_value": false
+    },
+    "real_money": {
+      "purpose": "financial_records_only",
+      "managed_by": "core_finance_service",
+      "game_access": "read_only_minimum_required"
+    }
+  },
+  "level_curve": {
+    "max_level": 60,
+    "xp_required_for_next_level": [
+      0,
+      100,
+      130,
+      160,
+      190,
+      220,
+      260,
+      300,
+      340,
+      380,
+      430,
+      480,
+      530,
+      580,
+      640,
+      700,
+      760,
+      820,
+      890,
+      960,
+      1030,
+      1100,
+      1180,
+      1260,
+      1340,
+      1430,
+      1520,
+      1610,
+      1710,
+      1810,
+      1920,
+      2030,
+      2140,
+      2260,
+      2380,
+      2510,
+      2640,
+      2770,
+      2910,
+      3050,
+      3200,
+      3350,
+      3510,
+      3670,
+      3840,
+      4010,
+      4190,
+      4370,
+      4560,
+      4750,
+      4950,
+      5150,
+      5360,
+      5570,
+      5790,
+      6010,
+      6240,
+      6470,
+      6710,
+      6950
+    ]
+  },
+  "daily_reward_soft_cap": {
+    "xp": 150,
+    "gem": 20
+  },
+  "rules": [
+    "XP cannot be purchased or transferred.",
+    "Gem is virtual and has no cash value.",
+    "Do not reward spending volume, borrowing, or unnecessary purchases.",
+    "Reward grants must be ledgered and idempotent.",
+    "Soft caps may be adjusted using retention and mission-completion data."
+  ]
+}

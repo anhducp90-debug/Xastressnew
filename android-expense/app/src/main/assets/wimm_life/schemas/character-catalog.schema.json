@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wimm.app/schemas/character-catalog.schema.json",
+  "title": "WIMM LIFE Character Catalog",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "pack_id",
+    "default_character_id",
+    "stage_definitions",
+    "characters"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "pack_id": {
+      "type": "string"
+    },
+    "default_character_id": {
+      "type": "string"
+    },
+    "stage_definitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "min_level",
+          "max_level",
+          "scale"
+        ]
+      }
+    },
+    "characters": {
+      "type": "array",
+      "minItems": 10,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "display_name",
+          "species",
+          "rarity",
+          "palette",
+          "unlock",
+          "progression",
+          "assets",
+          "asset_status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^pet_[a-z0-9_]+$"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "species": {
+            "type": "string"
+          },
+          "rarity": {
+            "enum": [
+              "common",
+              "uncommon",
+              "rare",
+              "epic",
+              "legendary"
+            ]
+          },
+          "display_name": {
+            "type": "object",
+            "required": [
+              "en",
+              "vi"
+            ]
+          },
+          "palette": {
+            "type": "object",
+            "required": [
+              "primary",
+              "secondary",
+              "accent"
+            ]
+          },
+          "unlock": {
+            "type": "object",
+            "required": [
+              "condition",
+              "gem_price",
+              "is_default"
+            ]
+          },
+          "progression": {
+            "type": "object",
+            "required": [
+              "stages"
+            ]
+          },
+          "assets": {
+            "type": "object",
+            "required": [
+              "portrait",
+              "icon",
+              "model_glb",
+              "stage_models"
+            ]
+          },
+          "asset_status": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

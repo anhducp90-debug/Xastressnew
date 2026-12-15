@@ -1,0 +1,127 @@
+{
+  "schema_version": "1.0.0",
+  "statuses": [
+    "locked",
+    "available",
+    "in_progress",
+    "completed",
+    "claimed"
+  ],
+  "missions": [
+    {
+      "id": "daily_record_one",
+      "title": {
+        "en": "Careful Recorder",
+        "vi": "Người ghi chép chăm chỉ"
+      },
+      "cadence": "daily",
+      "event": "finance.transaction.validated",
+      "condition": {
+        "type": "event_count",
+        "count": 1
+      },
+      "reward": {
+        "xp": 10,
+        "gem": 0
+      },
+      "once_per_period": true
+    },
+    {
+      "id": "daily_review_overview",
+      "title": {
+        "en": "Money Check-in",
+        "vi": "Kiểm tra tài chính"
+      },
+      "cadence": "daily",
+      "event": "finance.overview.reviewed",
+      "condition": {
+        "type": "event_count",
+        "count": 1
+      },
+      "reward": {
+        "xp": 10,
+        "gem": 0
+      },
+      "once_per_period": true
+    },
+    {
+      "id": "weekly_track_five_days",
+      "title": {
+        "en": "Steady Habit",
+        "vi": "Thói quen bền bỉ"
+      },
+      "cadence": "weekly",
+      "event": "finance.transaction.validated",
+      "condition": {
+        "type": "distinct_local_days",
+        "count": 5
+      },
+      "reward": {
+        "xp": 100,
+        "gem": 5
+      },
+      "once_per_period": true
+    },
+    {
+      "id": "monthly_budget_review",
+      "title": {
+        "en": "Budget Planner",
+        "vi": "Nhà hoạch định ngân sách"
+      },
+      "cadence": "monthly",
+      "event": "finance.budget.reviewed",
+      "condition": {
+        "type": "event_count",
+        "count": 1
+      },
+      "reward": {
+        "xp": 50,
+        "gem": 5
+      },
+      "once_per_period": true
+    },
+    {
+      "id": "savings_milestone_25",
+      "title": {
+        "en": "First Quarter",
+        "vi": "Chạm mốc 25%"
+      },
+      "cadence": "milestone",
+      "event": "finance.savings.milestone_reached",
+      "condition": {
+        "type": "milestone_percent",
+        "value": 25
+      },
+      "reward": {
+        "xp": 30,
+        "gem": 5
+      },
+      "once_per_entity": true
+    },
+    {
+      "id": "daily_three_claimed",
+      "title": {
+        "en": "Daily Progress",
+        "vi": "Tiến bộ mỗi ngày"
+      },
+      "cadence": "daily",
+      "event": "game.mission.claimed",
+      "condition": {
+        "type": "distinct_mission_claims",
+        "count": 3
+      },
+      "reward": {
+        "xp": 20,
+        "gem": 2
+      },
+      "once_per_period": true
+    }
+  ],
+  "safety_rules": [
+    "Never reward spending amount or transaction volume.",
+    "Never reward borrowing or unnecessary purchases.",
+    "Use verified finance events, not client-side button taps.",
+    "Reverse or recalculate mission progress when source events are reversed/deleted.",
+    "Award each reward idempotently using a unique idempotency key."
+  ]
+}

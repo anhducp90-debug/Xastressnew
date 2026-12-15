@@ -5,10 +5,14 @@ App quản lý thu chi cá nhân, chạy offline. Dữ liệu (SQLite) và ảnh
 ## Giao diện
 Phong cách "Quiet Luxury × Premium Fintech": xanh ngọc đậm, nền ngà, điểm nhấn vàng champagne, đỏ san hô trầm cho khoản chi; font Inter (OFL, xem `FONT-LICENSE-Inter.txt`) với chữ số đều độ rộng; minh hoạ ví và đồng xu vẽ bằng code. Thanh điều hướng: **Trang chủ · Tổng kết · Wimmi · Nhiệm vụ · Cài đặt** (2 tab game ẩn khi tắt WIMM LIFE). Ngân sách, Mục tiêu, Sổ nợ là lối tắt ở Trang chủ.
 
+## WIMM LIFE 3D (bản 4.0)
+Tích hợp gói `WIMM_LIFE_Production_Ready_v3`: 12 nhân vật 3D × 6 giai đoạn tiến hoá, nhiệm vụ/kinh tế theo JSON của gói,
+bộ sưu tập & mở khoá, tiến hoá, túi đồ & trang bị, nội thất. Báo cáo asset: `docs/WIMM_LIFE_ASSET_REPORT.md`;
+hướng dẫn dùng AI tạo mô hình mới: `docs/WIMM_LIFE_3D_AI_GUIDE.md`.
+
 ## WIMM LIFE (Version 1.0 Basic)
 Lớp game tuỳ chọn theo *WIMM LIFE Product Specification*, thiết kế chi tiết: `docs/WIMM_LIFE_V1_DESIGN.md`.
 Wimmi (thú đồng hành) · cấp & XP · nhiệm vụ ngày/tuần dựa trên dữ liệu thật · chuỗi ngày (mỗi tuần được nghỉ 1 ngày) · Gem & WIMM Store (nền phòng) · lịch sử phần thưởng · lời khen theo ngữ cảnh. Không phạt, không bắt buộc đăng nhập mỗi ngày, không trả tiền. Tắt được độc lập; xoá dữ liệu game không ảnh hưởng tài chính.
-Ảnh Wimmi: đặt `wimmi_happy|excited|proud|curious|supportive|relaxed` (.png/.webp) vào `app/src/main/res/drawable-nodpi/` (hiện đang dùng hình tạm vẽ bằng code).
 
 ## Tính năng
 - **Ngân sách** tháng (ngân sách ngày tự tính) và **Mục tiêu tiết kiệm** (góp = để dành một phần số dư, không tạo giao dịch).

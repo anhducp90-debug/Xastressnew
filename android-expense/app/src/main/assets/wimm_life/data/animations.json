@@ -1,0 +1,182 @@
+{
+  "schema_version": "1.0.0",
+  "animation_set_id": "wimm_pet_base_v1",
+  "coordinate_system": "Y_UP",
+  "clips": [
+    {
+      "id": "idle",
+      "loop": true,
+      "duration_seconds": 3.0,
+      "trigger": "ambient_default",
+      "asset_status": "runtime_recipe_ready",
+      "implementation": "procedural_transform",
+      "recipe": {
+        "y_bob_meters": 0.035,
+        "rotation_z_degrees": 2,
+        "cycle": "sin"
+      }
+    },
+    {
+      "id": "walk",
+      "loop": true,
+      "duration_seconds": 1.0,
+      "trigger": "movement",
+      "asset_status": "runtime_recipe_ready",
+      "implementation": "procedural_transform",
+      "recipe": {
+        "y_bob_meters": 0.02,
+        "rotation_z_degrees": 1,
+        "cycle": "sin"
+      }
+    },
+    {
+      "id": "run",
+      "loop": true,
+      "duration_seconds": 0.7,
+      "trigger": "fast_movement",
+      "asset_status": "runtime_recipe_ready",
+      "implementation": "procedural_transform",
+      "recipe": {
+        "y_bob_meters": 0.02,
+        "rotation_z_degrees": 1,
+        "cycle": "sin"
+      }
+    },
+    {
+      "id": "jump",
+      "loop": false,
+      "duration_seconds": 0.8,
+      "trigger": "tap_or_small_reward",
+      "asset_status": "runtime_recipe_ready",
+      "implementation": "procedural_transform",
+      "recipe": {
+        "y_offset_meters": 0.35,
+        "scale_peak": 1.06,
+        "cycle": "ease_out_back"
+      }
+    },
+    {
+      "id": "cheer",
+      "loop": false,
+      "duration_seconds": 1.4,
+      "trigger": "mission_completed",
+      "asset_status": "runtime_recipe_ready",
+      "implementation": "procedural_transform",
+      "recipe": {
+        "y_offset_meters": 0.22,
+        "rotation_z_degrees": 12,
+        "scale_peak": 1.12,
+        "cycle": "pop"
+      }
+    },
+    {
+      "id": "wave",
+      "loop": false,
+      "duration_seconds": 1.2,
+      "trigger": "welcome",
+      "asset_status": "runtime_recipe_ready",
+      "implementation": "procedural_transform",
+      "recipe": {
+        "body_sway_degrees": 8,
+        "cycle": "ease_in_out"
+      }
+    },
+    {
+      "id": "play",
+      "loop": false,
+      "duration_seconds": 2.5,
+      "trigger": "optional_interaction",
+      "asset_status": "runtime_recipe_ready",
+      "implementation": "procedural_transform",
+      "recipe": {
+        "y_bob_meters": 0.02,
+        "rotation_z_degrees": 1,
+        "cycle": "sin"
+      }
+    },
+    {
+      "id": "rest",
+      "loop": true,
+      "duration_seconds": 4.0,
+      "trigger": "ambient_rest",
+      "asset_status": "runtime_recipe_ready",
+      "implementation": "procedural_transform",
+      "recipe": {
+        "y_bob_meters": 0.02,
+        "rotation_z_degrees": 1,
+        "cycle": "sin"
+      }
+    },
+    {
+      "id": "sleep",
+      "loop": true,
+      "duration_seconds": 4.0,
+      "trigger": "user_selected_rest",
+      "asset_status": "runtime_recipe_ready",
+      "implementation": "procedural_transform",
+      "recipe": {
+        "y_bob_meters": 0.015,
+        "rotation_z_degrees": 1,
+        "cycle": "slow_sin"
+      }
+    },
+    {
+      "id": "level_up",
+      "loop": false,
+      "duration_seconds": 2.2,
+      "trigger": "level_changed",
+      "asset_status": "runtime_recipe_ready",
+      "implementation": "procedural_transform",
+      "recipe": {
+        "y_offset_meters": 0.22,
+        "rotation_z_degrees": 12,
+        "scale_peak": 1.12,
+        "cycle": "pop"
+      }
+    },
+    {
+      "id": "sad_soft",
+      "loop": false,
+      "duration_seconds": 1.5,
+      "trigger": "supportive_feedback_only",
+      "asset_status": "runtime_recipe_ready",
+      "implementation": "procedural_transform",
+      "recipe": {
+        "y_bob_meters": 0.02,
+        "rotation_z_degrees": 1,
+        "cycle": "sin"
+      }
+    },
+    {
+      "id": "celebrate",
+      "loop": false,
+      "duration_seconds": 2.0,
+      "trigger": "achievement_unlocked",
+      "asset_status": "runtime_recipe_ready",
+      "implementation": "procedural_transform",
+      "recipe": {
+        "y_offset_meters": 0.22,
+        "rotation_z_degrees": 12,
+        "scale_peak": 1.12,
+        "cycle": "pop"
+      }
+    }
+  ],
+  "expression_blendshapes": [
+    "happy",
+    "excited",
+    "proud",
+    "curious",
+    "surprised",
+    "thinking",
+    "encouraging",
+    "relaxed",
+    "sleepy",
+    "affectionate"
+  ],
+  "notes": [
+    "These are runtime transform recipes, not skeletal animation clips.",
+    "For true rigged animation, replace with authored GLB animation tracks while preserving clip IDs.",
+    "Character GLBs are static meshes with separated named scene nodes; no skinning/skeleton is embedded."
+  ]
+}
