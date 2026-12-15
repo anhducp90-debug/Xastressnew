@@ -1,0 +1,29 @@
+name: android-apk
+
+on:
+  push:
+    paths: [ "android-expense/**", ".github/workflows/android.yml" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android-expense
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon
+      - name: Build APK
+        run: ./gradlew assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuanLyChiTieu-apk
+          path: android-expense/app/build/outputs/apk/release/app-release.apk
