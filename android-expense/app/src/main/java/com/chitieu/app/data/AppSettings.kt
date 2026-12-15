@@ -26,6 +26,7 @@ data class CurrencyDef(
 
 val CURRENCIES = listOf(
     CurrencyDef("VND", "Việt Nam đồng", "đ", false, '.', ',', 0),
+    CurrencyDef("RUB", "Rúp Nga", "₽", false, '\u00A0', ',', 2),
     CurrencyDef("USD", "Đô la Mỹ", "$", true, ',', '.', 2),
     CurrencyDef("EUR", "Euro", "€", false, '.', ',', 2),
     CurrencyDef("GBP", "Bảng Anh", "£", true, ',', '.', 2),
@@ -71,6 +72,15 @@ object AppSettings {
         autoAdd = v
         prefs?.edit()?.putBoolean("auto_add", v)?.apply()
     }
+
+    fun replaceMonitored(apps: Set<String>) {
+        monitoredApps = apps
+        prefs?.edit()?.putStringSet("apps", apps)?.apply()
+    }
+
+    var lastBackupAt: Long
+        get() = prefs?.getLong("last_backup", 0) ?: 0
+        set(v) { prefs?.edit()?.putLong("last_backup", v)?.apply() }
 
     fun setMonitored(pkg: String, on: Boolean) {
         monitoredApps = if (on) monitoredApps + pkg else monitoredApps - pkg

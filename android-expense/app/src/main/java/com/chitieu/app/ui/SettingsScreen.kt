@@ -6,7 +6,22 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.Color
+import com.chitieu.app.data.Backup
+import com.chitieu.app.data.Repository
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -65,6 +80,9 @@ private val BANK_HINTS = listOf(
     "vpbank", "sacombank", "agribank", "momo", "zalopay", "zalo.pay", "shb", "hdbank", "ocb", "msb", "vib",
     "timo", "cake", "viettelmoney", "viettelpay", "vnpay", "shopeepay", "seabank", "namabank", "bank",
     "wallet", "paypal", "messaging", "mms", "sms",
+    // Nga
+    "sber", "tinkoff", "tbank", "vtb", "alfabank", "raiffeisen", "gazprombank", "gpb", "otkritie",
+    "pochtabank", "sovcombank", "rosbank", "mtsbank", "ozon", "yoomoney", "qiwi",
 )
 
 private enum class PinFlow { NONE, SETUP, DISABLE, CHANGE_VERIFY }
@@ -82,6 +100,33 @@ fun SettingsScreen(onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var testText by remember { mutableStateOf("") }
     var pinFlow by remember { mutableStateOf(PinFlow.NONE) }
+    val scope = rememberCoroutineScope()
+    val repo = remember { Repository.get(context) }
+    var busy by remember { mutableStateOf(false) }
+    var lastBackup by remember { mutableLongStateOf(AppSettings.lastBackupAt) }
+    var restoreCandidate by remember { mutableStateOf<Pair<Uri, Backup.Info>?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    fun runTask(block: suspend () -> String) {
+        busy = true
+        scope.launch {
+            message = try { block() } catch (e: Exception) { "Lỗi: ${e.message}" }
+            busy = false
+        }
+    }
+    val createBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) runTask {
+            val info = Backup.export(context, repo, uri)
+            lastBackup = info.createdAt
+            "Đã sao lưu ${info.transactions} giao dịch, ${info.periods} kỳ, ${info.images} ảnh."
+        }
+    }
+    val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runTask {
+            restoreCandidate = uri to Backup.inspect(context, uri)
+            ""
+        }
+    }
 
     LaunchedEffect(Unit) {
         apps = withContext(Dispatchers.IO) {
@@ -142,6 +187,53 @@ fun SettingsScreen(onBack: () -> Unit) {
                     item {
                         Hint("Lưu ý: nếu quên mã PIN, chỉ có thể xoá dữ liệu của app (mất toàn bộ thu chi) để mở lại.")
                     }
+                }
+
+                // ---------- Sao lưu ----------
+                item { SectionTitle("Sao lưu & khôi phục") }
+                item {
+                    Column(Modifier.padding(horizontal = 16.dp)) {
+                        Text(
+                            if (lastBackup > 0) "Lần sao lưu gần nhất: ${dateTime(lastBackup)}" else "Chưa sao lưu lần nào",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US)
+                                        .format(java.util.Date())
+                                    createBackup.launch("WIMM-backup-$stamp.zip")
+                                },
+                                enabled = !busy,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(Icons.Default.Backup, null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Sao lưu")
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    pickBackup.launch(
+                                        arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+                                    )
+                                },
+                                enabled = !busy,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(Icons.Default.Restore, null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Khôi phục")
+                            }
+                        }
+                    }
+                }
+                item {
+                    Hint(
+                        "Bản sao lưu là 1 file .zip chứa giao dịch, các kỳ, ảnh hóa đơn và cài đặt (không gồm mã PIN). " +
+                            "Lưu vào Google Drive, Telegram, máy tính… để không mất dữ liệu khi đổi máy. " +
+                            "File không được mã hoá, hãy cất giữ cẩn thận."
+                    )
                 }
 
                 // ---------- Tiền tệ ----------
@@ -308,6 +400,45 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
                 item { Spacer(Modifier.height(32.dp)) }
             }
+        }
+
+        if (busy) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)).clickable(enabled = false) {},
+                contentAlignment = Alignment.Center,
+            ) { CircularProgressIndicator() }
+        }
+
+        restoreCandidate?.let { (uri, info) ->
+            AlertDialog(
+                onDismissRequest = { restoreCandidate = null },
+                title = { Text("Khôi phục dữ liệu?") },
+                text = {
+                    Text(
+                        "Bản sao lưu lúc ${dateTime(info.createdAt)}: ${info.transactions} giao dịch, " +
+                            "${info.periods} kỳ, ${info.images} ảnh.\n\n" +
+                            "Toàn bộ dữ liệu hiện tại trên máy sẽ bị THAY THẾ. Nên sao lưu dữ liệu hiện tại trước nếu cần."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        restoreCandidate = null
+                        runTask {
+                            val r = Backup.restore(context, repo, uri)
+                            "Đã khôi phục ${r.transactions} giao dịch, ${r.periods} kỳ, ${r.images} ảnh."
+                        }
+                    }) { Text("Khôi phục", color = ExpenseColor) }
+                },
+                dismissButton = { TextButton(onClick = { restoreCandidate = null }) { Text("Hủy") } },
+            )
+        }
+
+        message?.takeIf { it.isNotEmpty() }?.let { m ->
+            AlertDialog(
+                onDismissRequest = { message = null },
+                text = { Text(m) },
+                confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } },
+            )
         }
 
         // ---------- Luồng nhập PIN (phủ toàn màn hình) ----------

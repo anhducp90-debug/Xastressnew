@@ -7,6 +7,8 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 
 private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db", null, 2) {
@@ -248,6 +250,74 @@ class Repository(private val context: Context) {
             )
         )
         resolvePending(p.id)
+    }
+
+    // ---- Sao lưu / khôi phục ----
+
+    /** Toàn bộ kỳ và giao dịch dưới dạng JSON. Ảnh chỉ ghi tên file (file ảnh được đóng gói riêng). */
+    suspend fun exportJson(): JSONObject = io {
+        val periods = JSONArray()
+        db.rawQuery("SELECT * FROM periods ORDER BY id", null).use { c ->
+            while (c.moveToNext()) {
+                val p = c.toPeriod()
+                periods.put(JSONObject().apply {
+                    put("id", p.id); put("startAt", p.startAt); put("endAt", p.endAt ?: JSONObject.NULL)
+                    put("carryIn", p.carryIn); put("totalIncome", p.totalIncome); put("totalExpense", p.totalExpense)
+                    put("balance", p.balance); put("carriedOver", p.carriedOver)
+                })
+            }
+        }
+        val txs = JSONArray()
+        db.rawQuery("SELECT * FROM transactions ORDER BY id", null).use { c ->
+            while (c.moveToNext()) {
+                val t = c.toTx()
+                txs.put(JSONObject().apply {
+                    put("id", t.id); put("periodId", t.periodId); put("type", t.type.name); put("amount", t.amount)
+                    put("note", t.note); put("createdAt", t.createdAt)
+                    put("image", t.imagePath?.let { File(it).name } ?: JSONObject.NULL)
+                })
+            }
+        }
+        JSONObject().put("periods", periods).put("transactions", txs)
+    }
+
+    /**
+     * Thay toàn bộ kỳ và giao dịch bằng dữ liệu sao lưu, trong một transaction:
+     * lỗi giữa chừng thì dữ liệu cũ được giữ nguyên.
+     * [imageDir] là thư mục chứa ảnh sẽ được dùng (đường dẫn ảnh = imageDir/tên file).
+     */
+    suspend fun importJson(data: JSONObject, imageDir: File) = io {
+        val periods = data.getJSONArray("periods")
+        val txs = data.getJSONArray("transactions")
+        db.beginTransaction()
+        try {
+            db.delete("transactions", null, null)
+            db.delete("periods", null, null)
+            db.delete("pending", "status=0", null)
+            for (i in 0 until periods.length()) {
+                val p = periods.getJSONObject(i)
+                db.insertOrThrow("periods", null, ContentValues().apply {
+                    put("id", p.getLong("id")); put("start_at", p.getLong("startAt"))
+                    if (p.isNull("endAt")) putNull("end_at") else put("end_at", p.getLong("endAt"))
+                    put("carry_in", p.getLong("carryIn")); put("total_income", p.getLong("totalIncome"))
+                    put("total_expense", p.getLong("totalExpense")); put("balance", p.getLong("balance"))
+                    put("carried_over", if (p.getBoolean("carriedOver")) 1 else 0)
+                })
+            }
+            for (i in 0 until txs.length()) {
+                val t = txs.getJSONObject(i)
+                db.insertOrThrow("transactions", null, ContentValues().apply {
+                    put("id", t.getLong("id")); put("period_id", t.getLong("periodId"))
+                    put("type", TxType.valueOf(t.getString("type")).name); put("amount", t.getLong("amount"))
+                    put("note", t.getString("note")); put("created_at", t.getLong("createdAt"))
+                    if (t.isNull("image")) putNull("image_path")
+                    else put("image_path", File(imageDir, File(t.getString("image")).name).absolutePath)
+                })
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     private fun Cursor.toPending() = Pending(
