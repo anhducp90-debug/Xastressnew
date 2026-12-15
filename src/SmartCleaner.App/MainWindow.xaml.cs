@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using SmartCleaner.Core;
 using SmartCleaner.Core.Analysis;
+using SmartCleaner.Core.Apps;
 using SmartCleaner.Core.Classification;
 using SmartCleaner.Core.Cleanup;
 using SmartCleaner.Core.Fixes;
@@ -86,6 +87,9 @@ public partial class MainWindow : Window
         ModeCombo.SelectedIndex = Math.Clamp(_settings.DeleteMode, 0, 2);
         if (targets.Count == 0 && ModeCombo.SelectedIndex == 0) ModeCombo.SelectedIndex = 1;
         LowPriorityCheck.IsChecked = _settings.LowPriority;
+        UseMftCheck.IsChecked = _settings.UseMft;
+        AppCategoryCombo.SelectedIndex = 0;
+        AppUnusedCombo.SelectedIndex = 0;
         ExclusionsBox.Text = string.Join(Environment.NewLine, _settings.Exclusions);
         AgeCombo.SelectedIndex = 0;
         SizeCombo.SelectedIndex = 0;
@@ -106,6 +110,7 @@ public partial class MainWindow : Window
         UpdateDriveUsage();
         _initializing = false;
         _ = DetectAllFixesAsync();
+        _ = LoadAppsAsync();
     }
 
     private static long SafeFree(string root)
@@ -133,6 +138,7 @@ public partial class MainWindow : Window
     private void SaveSettingsFromUi()
     {
         _settings.LowPriority = LowPriorityCheck.IsChecked == true;
+        _settings.UseMft = UseMftCheck.IsChecked == true;
         _settings.DeleteMode = ModeCombo.SelectedIndex;
         _settings.TargetDrive = (TargetDriveCombo.SelectedItem as DriveChoice)?.Root;
         _settings.Save();
@@ -213,7 +219,12 @@ public partial class MainWindow : Window
             var scanner = new Scanner(_classifier);
             var progress = new Progress<ScanProgress>(p =>
                 StatusText.Text = $"Đang quét: {p.Files:N0} tệp, {p.Directories:N0} thư mục, {Format.Bytes(p.Bytes)} – {p.Elapsed.TotalSeconds:0}s – {p.CurrentPath}");
-            var result = await scanner.ScanAsync(new ScanOptions { Roots = roots, LowPriority = LowPriorityCheck.IsChecked == true }, progress, ct);
+            var result = await scanner.ScanAsync(new ScanOptions
+            {
+                Roots = roots,
+                LowPriority = LowPriorityCheck.IsChecked == true,
+                UseMft = UseMftCheck.IsChecked == true,
+            }, progress, ct);
 
             StatusText.Text = "Đang xác định thời gian mở gần nhất (Recent Items, Office MRU, Last Access)...";
             var (matched, accessStatus) = await Task.Run(() =>
@@ -234,12 +245,15 @@ public partial class MainWindow : Window
 
             await PopulateAfterScanAsync();
 
-            var drives = string.Join(", ", result.DriveTypes.Select(kv => $"{kv.Key.TrimEnd('\\')} ({kv.Value})"));
+            var drives = string.Join(", ", result.DriveTypes.Select(kv => $"{kv.Key.TrimEnd('\\')} ({kv.Value}: " +
+                                                                          (result.Methods.TryGetValue(kv.Key, out var m) ? m : "?") + ")"));
             ScanInfoText.Text = $"Đã quét {result.Files:N0} tệp / {result.Directories:N0} thư mục trong {result.Elapsed.TotalSeconds:0.0}s · Ổ: {drives} · " +
-                                $"RAM chỉ mục ≈ {Format.Bytes(result.Index.EstimatedMemoryBytes)} · {accessStatus} · Khớp {matched:N0} tệp với lịch sử mở" +
+                                $"RAM chỉ mục ≈ {Format.Bytes(result.Index.EstimatedMemoryBytes)}" +
+                                (result.HardLinks > 0 ? $" · {result.HardLinks:N0} hard link (không tính trùng)" : "") + $" · {accessStatus} · Khớp {matched:N0} tệp với lịch sử mở" +
                                 (result.InaccessibleDirectories > 0 ? $" · {result.InaccessibleDirectories:N0} thư mục không có quyền đọc" + (Elevation.IsAdministrator ? "" : " (chạy Admin để quét đầy đủ)") : "");
             EndBusy($"Quét xong: {result.Files:N0} tệp trong {result.Elapsed.TotalSeconds:0.0}s.");
             _ = DetectAllFixesAsync();
+            _ = LoadAppsAsync();
         }
         catch (OperationCanceledException)
         {
@@ -265,7 +279,7 @@ public partial class MainWindow : Window
             for (var i = 0; i < idx.Count; i++)
             {
                 if (idx.IsDirectory(i) || idx.Category(i) != Category.Personal) continue;
-                if ((idx.Flags(i) & (EntryFlags.CloudPlaceholder | EntryFlags.ReparsePoint)) != 0) continue;
+                if ((idx.Flags(i) & (EntryFlags.CloudPlaceholder | EntryFlags.ReparsePoint | EntryFlags.HardLink)) != 0) continue;
                 if (idx.Kind(i) == FileKind.System) continue;
                 p.Add(i);
             }
@@ -904,6 +918,182 @@ public partial class MainWindow : Window
             EndBusy("Lỗi: " + ex.Message);
         }
         UpdateDriveUsage();
+    }
+
+    // =====================================================================
+    // Tab: apps
+    // =====================================================================
+    private List<AppRow> _appRows = new();
+    private bool _appsLoading;
+
+    private async Task LoadAppsAsync()
+    {
+        if (_appsLoading) return;
+        _appsLoading = true;
+        AppInfoText.Text = "Đang tải danh sách ứng dụng...";
+        try
+        {
+            var apps = await AppInventory.LoadAsync(_index, includeStore: true, CancellationToken.None);
+            _appRows = apps.Select(a => new AppRow(a, UpdateAppSelection)).ToList();
+            var bloat = apps.Where(a => a.Category == AppCategory.Bloatware).ToList();
+            AppInfoText.Text = $"{apps.Count} ứng dụng · {bloat.Count} app rác ({Format.Bytes(bloat.Sum(a => a.SizeBytes))}) · " +
+                               $"{apps.Count(a => a.Category == AppCategory.System)} thành phần hệ thống được bảo vệ" +
+                               (Elevation.IsAdministrator ? "" : " · chạy Admin để biết 'Chạy lần cuối' (Prefetch)");
+            ApplyAppFilter();
+        }
+        catch (Exception ex)
+        {
+            AppInfoText.Text = "Không tải được danh sách: " + ex.Message;
+        }
+        finally
+        {
+            _appsLoading = false;
+        }
+    }
+
+    private void OnLoadApps(object sender, RoutedEventArgs e) => _ = LoadAppsAsync();
+
+    private void OnAppFilterChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsLoaded) ApplyAppFilter();
+    }
+
+    private void OnAppFilterTextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (IsLoaded) ApplyAppFilter();
+    }
+
+    private void OnAppFilterClick(object sender, RoutedEventArgs e) => ApplyAppFilter();
+
+    private void ApplyAppFilter()
+    {
+        var cat = AppCategoryCombo.SelectedIndex switch
+        {
+            1 => (AppCategory?)AppCategory.Bloatware,
+            2 => AppCategory.Removable,
+            3 => AppCategory.Caution,
+            4 => AppCategory.System,
+            _ => null,
+        };
+        var unusedDays = AppUnusedCombo.SelectedIndex switch { 1 => 90, 2 => 180, 3 => 365, _ => 0 };
+        var search = AppSearchBox.Text.Trim();
+        var store = AppShowStoreCheck.IsChecked == true;
+        var now = DateTime.UtcNow;
+        AppGrid.ItemsSource = _appRows.Where(r =>
+                (cat == null ? r.App.Category != AppCategory.System || AppCategoryCombo.SelectedIndex == 0 : r.App.Category == cat) &&
+                (store || r.App.Source != AppSource.Store) &&
+                (unusedDays == 0 || r.App.LastUsedUtc == null || (now - r.App.LastUsedUtc.Value).TotalDays > unusedDays) &&
+                (search.Length == 0 || r.App.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || r.App.Publisher.Contains(search, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        UpdateAppSelection();
+    }
+
+    private void OnAppCheck(object sender, RoutedEventArgs e) => UpdateAppSelection();
+
+    private void UpdateAppSelection()
+    {
+        var sel = _appRows.Where(r => r.IsChecked).ToList();
+        AppSelectionText.Text = sel.Count == 0 ? "Chưa chọn ứng dụng nào" : $"Đã chọn {sel.Count} ứng dụng – khoảng {Format.Bytes(sel.Sum(r => r.App.SizeBytes))}";
+    }
+
+    private void OnAppSelectBloat(object sender, RoutedEventArgs e)
+    {
+        foreach (var r in _appRows) r.IsChecked = r.App.Category == AppCategory.Bloatware && r.CanUninstall;
+        UpdateAppSelection();
+    }
+
+    private void OnAppSelectNone(object sender, RoutedEventArgs e)
+    {
+        foreach (var r in _appRows) r.IsChecked = false;
+        UpdateAppSelection();
+    }
+
+    private void OnAppOpenLocation(object sender, RoutedEventArgs e)
+    {
+        if (AppGrid.SelectedItem is AppRow r && r.App.InstallLocation is { } p && Directory.Exists(p)) ShellOpen(p);
+    }
+
+    private void OnAppOpenSettings(object sender, RoutedEventArgs e) => ShellOpen("ms-settings:appsfeatures");
+
+    private void AppLogLine(string line)
+    {
+        AppLog.AppendText(line + Environment.NewLine);
+        AppLog.ScrollToEnd();
+    }
+
+    private async void OnAppUninstall(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureIdle()) return;
+        var selected = _appRows.Where(r => r.IsChecked && r.CanUninstall).Select(r => r.App).ToList();
+        if (selected.Count == 0) return;
+        var caution = selected.Where(a => a.Category == AppCategory.Caution).ToList();
+        var needsAdmin = selected.Any(a => a.Source is AppSource.Win32Machine or AppSource.Win32MachineX86) && !Elevation.IsAdministrator;
+        var msg = $"Gỡ {selected.Count} ứng dụng:\n\n" + string.Join("\n", selected.Take(25).Select(a => $"• {a.Name} ({a.Category.ToVietnamese()})")) +
+                  (selected.Count > 25 ? $"\n… và {selected.Count - 25} ứng dụng khác" : "") +
+                  (caution.Count > 0 ? $"\n\n⚠ {caution.Count} ứng dụng thuộc nhóm CÂN NHẮC (driver/bảo mật/thành phần dùng chung). Hãy chắc chắn bạn không còn cần chúng." : "") +
+                  (needsAdmin ? "\n\nℹ Một số ứng dụng cài cho toàn máy – Windows có thể hỏi quyền Admin (UAC)." : "") +
+                  "\n\nTiếp tục?";
+        if (MessageBox.Show(msg, "Xác nhận gỡ ứng dụng", MessageBoxButton.YesNo, caution.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        var ct = BeginBusy("Đang gỡ ứng dụng...");
+        var leftovers = new List<string>();
+        int ok = 0, fail = 0;
+        try
+        {
+            if (AppRestorePointCheck.IsChecked == true)
+            {
+                AppLogLine("Đang tạo điểm khôi phục...");
+                var rc = await Task.Run(() => NativeMethods.CreateRestorePoint("SmartCleaner – trước khi gỡ ứng dụng"), ct);
+                AppLogLine(rc == 0 ? "✔ Đã tạo điểm khôi phục." : $"Không tạo được điểm khôi phục (mã {rc}).");
+            }
+            var log = new Progress<string>(AppLogLine);
+            for (var k = 0; k < selected.Count; k++)
+            {
+                var app = selected[k];
+                StatusText.Text = $"Đang gỡ {k + 1}/{selected.Count}: {app.Name}";
+                AppLogLine($"──── {app.Name}");
+                var r = await AppUninstaller.UninstallAsync(app, AppSilentCheck.IsChecked == true, AppDeprovisionCheck.IsChecked == true, log, ct);
+                AppLogLine((r.Success ? "✔ " : "✖ ") + r.Message);
+                if (r.Success) { ok++; leftovers.AddRange(r.Leftovers); } else fail++;
+            }
+            EndBusy($"Đã gỡ {ok} ứng dụng, lỗi {fail}.");
+        }
+        catch (OperationCanceledException) { EndBusy("Đã huỷ."); AppLogLine("✖ Đã huỷ."); }
+        catch (Exception ex) { EndBusy("Lỗi: " + ex.Message); AppLogLine("✖ " + ex.Message); }
+
+        if (leftovers.Count > 0 && AppLeftoverCheck.IsChecked == true)
+        {
+            var sizes = leftovers.Select(p => (Path: p, Size: SafeDirSize(p))).ToList();
+            if (MessageBox.Show("Các thư mục còn sót lại sau khi gỡ:\n\n" + string.Join("\n", sizes.Select(x => $"• {x.Path} ({Format.Bytes(x.Size)})")) +
+                                "\n\nXử lý (theo chế độ đã chọn ở góc trên)?", "Dọn phần còn sót", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+            {
+                var mode = ModeCombo.SelectedIndex switch { 1 => CleanupMode.Permanent, 2 => CleanupMode.RecycleBin, _ => CleanupMode.QuarantineToOtherDrive };
+                var target = (TargetDriveCombo.SelectedItem as DriveChoice)?.Root;
+                if (mode == CleanupMode.QuarantineToOtherDrive && target == null) mode = CleanupMode.Permanent;
+                var items = sizes.Select(x => new CleanupItem { Path = x.Path, IsDirectory = true, ExpectedSize = x.Size, AllowApplicationCategory = true }).ToList();
+                var ct2 = BeginBusy("Đang dọn phần còn sót...");
+                try
+                {
+                    var res = await new CleanupExecutor(_classifier).ExecuteAsync(items, mode, target, null, ct2);
+                    EndBusy($"Đã dọn {res.Succeeded} thư mục còn sót – {Format.Bytes(res.FreedBytes)}.");
+                    ShowCleanupResult(res);
+                }
+                catch (Exception ex) { EndBusy("Lỗi: " + ex.Message); }
+            }
+        }
+        UpdateDriveUsage();
+        await LoadAppsAsync();
+    }
+
+    private static long SafeDirSize(string path)
+    {
+        try
+        {
+            return new DirectoryInfo(path).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = 0 })
+                .Sum(f => f.Length);
+        }
+        catch { return 0; }
     }
 
     // =====================================================================

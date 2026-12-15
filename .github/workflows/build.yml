@@ -8,6 +8,19 @@ on:
   workflow_dispatch:
 
 jobs:
+  linux-ntfs-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Install ntfs-3g (real NTFS volumes for the MFT tests)
+        run: sudo apt-get update && sudo apt-get install -y ntfs-3g
+      - name: Unit tests (as root so ntfs-3g can mount via FUSE)
+        run: sudo -E env "PATH=$PATH" dotnet test tests/SmartCleaner.Tests -c Release
+
   windows:
     runs-on: windows-latest
     timeout-minutes: 40

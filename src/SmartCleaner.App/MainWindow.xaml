@@ -31,6 +31,8 @@
                     </ItemsControl>
                     <Button x:Name="ScanButton" Content="🔍  Quét" Style="{StaticResource PrimaryButton}" Click="OnScan" Margin="8,0,6,0"/>
                     <Button x:Name="CancelButton" Content="Dừng" Click="OnCancel" IsEnabled="False"/>
+                    <CheckBox x:Name="UseMftCheck" Content="Đọc MFT + USN (siêu nhanh, cần Admin)" VerticalAlignment="Center" Margin="10,0,0,0" IsChecked="True"
+                              ToolTip="Đọc thẳng bảng MFT của NTFS (như WizTree). Lần sau chỉ đọc các thay đổi từ USN Journal. Tự chuyển sang duyệt thư mục nếu không có quyền Admin."/>
                     <CheckBox x:Name="LowPriorityCheck" Content="Chế độ nền (nhẹ máy)" VerticalAlignment="Center" Margin="10,0,0,0"
                               ToolTip="Quét với độ ưu tiên I/O thấp – không làm chậm máy nhưng quét lâu hơn"/>
                 </WrapPanel>
@@ -430,6 +432,88 @@
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="Phân loại" Binding="{Binding CategoryText}" Width="190"/>
                             <DataGridTextColumn Header="Dùng gần nhất" Binding="{Binding LastUsedText}" Width="130"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ===== Tab: Apps ===== -->
+            <TabItem Header="🧩 Ứng dụng">
+                <DockPanel Margin="4,10,4,4">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <TextBlock Text="Tìm:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <TextBox x:Name="AppSearchBox" Width="170" TextChanged="OnAppFilterTextChanged" VerticalContentAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="Phân loại:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <ComboBox x:Name="AppCategoryCombo" Width="180" SelectionChanged="OnAppFilterChanged" Margin="0,0,10,0">
+                            <ComboBoxItem Content="Tất cả"/>
+                            <ComboBoxItem Content="Nên gỡ (app rác)"/>
+                            <ComboBoxItem Content="Có thể gỡ"/>
+                            <ComboBoxItem Content="Cân nhắc"/>
+                            <ComboBoxItem Content="Hệ thống – không gỡ"/>
+                        </ComboBox>
+                        <TextBlock Text="Không dùng trong:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <ComboBox x:Name="AppUnusedCombo" Width="110" SelectionChanged="OnAppFilterChanged" Margin="0,0,10,0">
+                            <ComboBoxItem Content="Tất cả"/>
+                            <ComboBoxItem Content="&gt; 3 tháng"/>
+                            <ComboBoxItem Content="&gt; 6 tháng"/>
+                            <ComboBoxItem Content="&gt; 1 năm"/>
+                        </ComboBox>
+                        <CheckBox x:Name="AppShowStoreCheck" Content="Gồm app Store" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" Click="OnAppFilterClick"/>
+                        <Button Content="↻ Tải danh sách" Click="OnLoadApps"/>
+                        <TextBlock x:Name="AppInfoText" VerticalAlignment="Center" Margin="8,0,0,0" Style="{StaticResource MutedText}"/>
+                    </WrapPanel>
+                    <Border DockPanel.Dock="Bottom" Style="{StaticResource CardBorder}" Margin="0,6,0,0" Padding="8">
+                        <StackPanel>
+                            <WrapPanel>
+                                <CheckBox x:Name="AppSilentCheck" Content="Gỡ im lặng nếu nhận diện được trình gỡ (MSI/Inno/NSIS)" IsChecked="True" Margin="0,0,14,0"/>
+                                <CheckBox x:Name="AppLeftoverCheck" Content="Dọn thư mục còn sót sau khi gỡ" IsChecked="True" Margin="0,0,14,0"/>
+                                <CheckBox x:Name="AppDeprovisionCheck" Content="Store: gỡ luôn bản cài sẵn cho tài khoản mới (Admin)" Margin="0,0,14,0"/>
+                                <CheckBox x:Name="AppRestorePointCheck" Content="Tạo điểm khôi phục trước khi gỡ (Admin)"/>
+                            </WrapPanel>
+                            <DockPanel Margin="0,8,0,0">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Content="Chọn tất cả app rác" Click="OnAppSelectBloat"/>
+                                    <Button Content="Bỏ chọn" Click="OnAppSelectNone"/>
+                                    <Button Content="Mở vị trí cài đặt" Click="OnAppOpenLocation"/>
+                                    <Button Content="Mở Apps &amp; features" Click="OnAppOpenSettings"/>
+                                    <Button Content="🗑 Gỡ ứng dụng đã chọn" Style="{StaticResource DangerButton}" Click="OnAppUninstall"/>
+                                </StackPanel>
+                                <TextBlock x:Name="AppSelectionText" VerticalAlignment="Center" FontWeight="SemiBold" Text="Chưa chọn ứng dụng nào"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                    <TextBox DockPanel.Dock="Bottom" x:Name="AppLog" Height="100" Margin="0,6,0,0" IsReadOnly="True" FontFamily="Consolas" FontSize="11"
+                             VerticalScrollBarVisibility="Auto" Background="#0F1720" Foreground="#D7E3F0"/>
+                    <DataGrid x:Name="AppGrid">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="" Width="34">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanUninstall}"
+                                                  HorizontalAlignment="Center" Click="OnAppCheck"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Tên" Binding="{Binding Name, Mode=OneWay}" Width="2*" IsReadOnly="True"/>
+                            <DataGridTemplateColumn Header="Phân loại" Width="150">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding CategoryText}" Foreground="{Binding CategoryBrush}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Lý do" Width="2*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Reason}" ToolTip="{Binding Reason}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Dung lượng" Binding="{Binding SizeText, Mode=OneWay}" Width="90" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Chạy lần cuối" Binding="{Binding LastUsedText, Mode=OneWay}" Width="130" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Ngày cài" Binding="{Binding InstallDateText, Mode=OneWay}" Width="85" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Nhà phát hành" Binding="{Binding Publisher, Mode=OneWay}" Width="*" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Nguồn" Binding="{Binding SourceText, Mode=OneWay}" Width="80" IsReadOnly="True"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

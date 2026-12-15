@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Windows.Media;
 using SmartCleaner.Core;
 using SmartCleaner.Core.Analysis;
+using SmartCleaner.Core.Apps;
 using SmartCleaner.Core.Classification;
 using SmartCleaner.Core.Fixes;
 using SmartCleaner.Core.Indexing;
@@ -193,4 +194,49 @@ public sealed class QuarantineRow
     public int Count { get; init; }
     public long Bytes { get; init; }
     public string Text => $"{Folder}  –  {Count} mục, {Format.Bytes(Bytes)}";
+}
+
+public sealed class AppRow : Observable
+{
+    private bool _isChecked;
+    private readonly Action _onChanged;
+
+    public AppRow(InstalledApp app, Action onChanged)
+    {
+        App = app;
+        _onChanged = onChanged;
+    }
+
+    public InstalledApp App { get; }
+    public bool IsChecked
+    {
+        get => _isChecked;
+        set
+        {
+            if (!CanUninstall) value = false;
+            if (Set(ref _isChecked, value)) _onChanged();
+        }
+    }
+    public bool CanUninstall => App.CanUninstall;
+    public string Name => App.Name + (string.IsNullOrEmpty(App.Version) ? "" : "  " + App.Version);
+    public string Publisher => App.Publisher;
+    public string CategoryText => App.Category.ToVietnamese();
+    public Brush CategoryBrush => App.Category switch
+    {
+        AppCategory.Bloatware => Brushes2.High,
+        AppCategory.Removable => Brushes2.Low,
+        AppCategory.Caution => Brushes2.Medium,
+        _ => System.Windows.Media.Brushes.Gray,
+    };
+    public string Reason => App.Reason;
+    public string SizeText => App.SizeBytes > 0 ? Format.Bytes(App.SizeBytes) : "–";
+    public string LastUsedText => App.LastUsedUtc is { } t ? Format.Age(t.Ticks, DateTime.UtcNow) : "Không rõ";
+    public string InstallDateText => App.InstallDate is { } d ? d.ToString("dd/MM/yyyy") : "";
+    public string SourceText => App.Source switch
+    {
+        AppSource.Store => "Store",
+        AppSource.Win32User => "Người dùng",
+        AppSource.Win32MachineX86 => "Win32 (x86)",
+        _ => "Win32",
+    };
 }

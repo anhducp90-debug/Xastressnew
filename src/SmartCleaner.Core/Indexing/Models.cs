@@ -50,6 +50,8 @@ public enum EntryFlags : byte
     SystemAttribute = 16,
     Inaccessible = 32,
     ReadOnly = 64,
+    /// <summary>Secondary name of a file that has several hard links (size counted on the first name only).</summary>
+    HardLink = 128,
 }
 
 /// <summary>Source of the "last opened" timestamp, so the user can see how reliable it is.</summary>

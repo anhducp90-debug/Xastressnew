@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO.Enumeration;
 using SmartCleaner.Core.Classification;
 using SmartCleaner.Core.Indexing;
+using SmartCleaner.Core.Ntfs;
 using SmartCleaner.Core.Platform;
 
 namespace SmartCleaner.Core.Scanning;
@@ -14,6 +15,10 @@ public sealed class ScanOptions
     public bool LowPriority { get; init; }
     /// <summary>Worker thread count per drive (null = automatic based on SSD/HDD).</summary>
     public int? WorkersPerDrive { get; init; }
+    /// <summary>Read the NTFS MFT directly (requires Admin); automatically falls back to directory enumeration.</summary>
+    public bool UseMft { get; init; } = true;
+    /// <summary>Use the saved snapshot + USN Journal to update only what changed.</summary>
+    public bool UseUsnCache { get; init; } = true;
 }
 
 public sealed record ScanProgress(long Files, long Directories, long Bytes, long Inaccessible, string CurrentPath, TimeSpan Elapsed);
@@ -27,6 +32,9 @@ public sealed class ScanResult
     public long InaccessibleDirectories { get; init; }
     public List<string> InaccessibleSamples { get; init; } = new();
     public Dictionary<string, string> DriveTypes { get; init; } = new();
+    /// <summary>Scan method used for each drive (MFT, MFT+USN, directory enumeration…).</summary>
+    public Dictionary<string, string> Methods { get; init; } = new();
+    public long HardLinks { get; init; }
 }
 
 /// <summary>
@@ -59,6 +67,8 @@ public sealed class Scanner
         public readonly object IndexLock = new();
         public long Files, Dirs, Bytes, Inaccessible;
         public volatile string CurrentPath = "";
+        public long HardLinks;
+        public readonly ConcurrentDictionary<string, string> Methods = new();
         public readonly ConcurrentQueue<string> InaccessibleSamples = new();
     }
 
@@ -83,32 +93,25 @@ public sealed class Scanner
         {
             var root = Path.GetFullPath(rootRaw);
             if (!Directory.Exists(root)) continue;
-            var ctx = _classifier.ClassifyRoot(root);
-            int rootIndex;
-            var di = new DirectoryInfo(root);
-            lock (shared.IndexLock)
-            {
-                rootIndex = shared.Index.Add(-1, root, EntryFlags.Directory, 0,
-                    SafeTicks(() => di.LastWriteTimeUtc), SafeTicks(() => di.CreationTimeUtc), 0, ctx.Category, ctx.RuleId, FileKind.Other);
-            }
-
             var seek = NativeMethods.HasSeekPenalty(root);
             driveTypes[root] = seek switch { true => "HDD", false => "SSD", _ => "Không rõ" };
             var workers = options.WorkersPerDrive ?? (seek == true ? 2 : Math.Clamp(Environment.ProcessorCount, 4, 16));
 
-            var pool = new DrivePool();
-            pool.Stack.Push(new WorkItem(root, rootIndex, ctx, true));
-            pool.Pending = 1;
-            for (var w = 0; w < workers; w++)
+            var mftReason = options.UseMft ? MftScanService.WhyNotSupported(root) : "đã tắt";
+            if (mftReason == null)
             {
                 var t = new Thread(() =>
                 {
-                    try { WorkerLoop(pool, shared, options.LowPriority, ct); }
+                    try { ScanRootWithMft(root, workers, shared, options, ct); }
                     catch (OperationCanceledException) { }
                     catch (Exception ex) { workerError ??= ex; }
-                })
-                { IsBackground = true, Name = $"scan-{root}-{w}" };
+                }) { IsBackground = true, Name = $"mft-{root}" };
                 threads.Add(t);
+            }
+            else
+            {
+                shared.Methods[root] = $"Duyệt thư mục ({mftReason})";
+                threads.AddRange(CreateEnumerationPool(root, workers, shared, options, ct, ex => workerError ??= ex));
             }
         }
 
@@ -137,7 +140,75 @@ public sealed class Scanner
             InaccessibleDirectories = shared.Inaccessible,
             InaccessibleSamples = shared.InaccessibleSamples.Take(200).ToList(),
             DriveTypes = driveTypes,
+            Methods = new Dictionary<string, string>(shared.Methods),
+            HardLinks = shared.HardLinks,
         };
+    }
+
+    /// <summary>Adds the root node and creates the worker threads that enumerate the directory tree (not started yet).</summary>
+    private List<Thread> CreateEnumerationPool(string root, int workers, Shared shared, ScanOptions options, CancellationToken ct, Action<Exception> onError)
+    {
+        var ctx = _classifier.ClassifyRoot(root);
+        var di = new DirectoryInfo(root);
+        int rootIndex;
+        lock (shared.IndexLock)
+        {
+            rootIndex = shared.Index.Add(-1, root, EntryFlags.Directory, 0,
+                SafeTicks(() => di.LastWriteTimeUtc), SafeTicks(() => di.CreationTimeUtc), 0, ctx.Category, ctx.RuleId, FileKind.Other);
+        }
+        var pool = new DrivePool();
+        pool.Stack.Push(new WorkItem(root, rootIndex, ctx, true));
+        pool.Pending = 1;
+        var list = new List<Thread>();
+        for (var w = 0; w < workers; w++)
+        {
+            list.Add(new Thread(() =>
+            {
+                try { WorkerLoop(pool, shared, options.LowPriority, ct); }
+                catch (OperationCanceledException) { }
+                catch (Exception ex) { onError(ex); }
+            }) { IsBackground = true, Name = $"scan-{root}-{w}" });
+        }
+        return list;
+    }
+
+    /// <summary>Scans via the MFT; if the MFT cannot be read, falls back to directory enumeration for this drive.</summary>
+    private void ScanRootWithMft(string root, int workers, Shared shared, ScanOptions options, CancellationToken ct)
+    {
+        if (options.LowPriority) NativeMethods.EnterBackgroundMode();
+        MftScanService.Result? snap = null;
+        try
+        {
+            shared.CurrentPath = $"{root} – đang đọc MFT...";
+            snap = MftScanService.GetSnapshot(root, options.UseUsnCache, new Progress<string>(m => shared.CurrentPath = m), ct);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            shared.Methods[root] = $"Duyệt thư mục (không đọc được MFT: {ex.Message})";
+        }
+        finally
+        {
+            if (options.LowPriority) NativeMethods.LeaveBackgroundMode();
+        }
+
+        if (snap == null)
+        {
+            Exception? err = null;
+            var pool = CreateEnumerationPool(root, workers, shared, options, ct, ex => err ??= ex);
+            foreach (var t in pool) t.Start();
+            foreach (var t in pool) t.Join();
+            if (err != null) throw err;
+            return;
+        }
+
+        shared.CurrentPath = $"{root} – đang dựng cây thư mục từ MFT...";
+        var stats = snap.Snapshot.BuildIndex(shared.Index, shared.IndexLock, root, _classifier, ct);
+        Interlocked.Add(ref shared.Files, stats.Files);
+        Interlocked.Add(ref shared.Dirs, stats.Directories);
+        Interlocked.Add(ref shared.Bytes, stats.Bytes);
+        Interlocked.Add(ref shared.HardLinks, stats.HardLinks);
+        shared.Methods[root] = $"{snap.Method} – {snap.ReadTime.TotalSeconds:0.0}s";
     }
 
     private static long SafeTicks(Func<DateTime> f)

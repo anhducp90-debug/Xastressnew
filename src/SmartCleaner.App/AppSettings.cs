@@ -7,6 +7,7 @@ public sealed class AppSettings
 {
     public List<string> Exclusions { get; set; } = new();
     public bool LowPriority { get; set; }
+    public bool UseMft { get; set; } = true;
     public int DeleteMode { get; set; } = 0; // 0 = quarantine, 1 = permanent, 2 = recycle bin
     public string? TargetDrive { get; set; }
 
