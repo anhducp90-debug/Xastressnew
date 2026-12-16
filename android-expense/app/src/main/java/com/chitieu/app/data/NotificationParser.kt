@@ -1,145 +1,186 @@
 package com.chitieu.app.data
 
 /**
- * Nhận diện giao dịch từ nội dung thông báo của app ngân hàng, ví điện tử hoặc SMS.
- * Hỗ trợ tiếng Việt, tiếng Anh và tiếng Nga (Sberbank: SMS từ 900 và app СберБанк Онлайн).
- * Chỉ dựa trên quy tắc, nên mặc định giao dịch sẽ chờ người dùng xác nhận.
+ * Nhận diện giao dịch từ thông báo / tin nhắn của ngân hàng và ví điện tử ở nhiều quốc gia.
+ * Không phụ thuộc ngân hàng cụ thể: dựa trên số tiền đi kèm ký hiệu/mã tiền tệ, dấu +/−
+ * và từ khoá thu/chi/số dư của nhiều ngôn ngữ (xem [BankLexicon]).
+ * Chỉ dựa trên quy tắc, nên mặc định giao dịch chờ người dùng xác nhận.
  */
 object NotificationParser {
-    data class Result(val type: TxType, val amount: Long, val note: String)
+    /** [currency] = mã ISO 4217 nếu nhận ra chắc chắn (VD "RUB", "USD"), null nếu không rõ. */
+    data class Result(val type: TxType, val amount: Long, val note: String, val currency: String? = null)
 
-    private val SKIP = listOf(
-        // Tiếng Việt / Anh
-        "otp", "mã xác thực", "ma xac thuc", "mã xác nhận", "ma xac nhan", "khuyến mãi", "khuyen mai",
-        "ưu đãi", "uu dai", "voucher", "giảm giá", "giam gia", "mã giảm", "ma giam", "verification code",
-        // Tiếng Nga: mã xác nhận, mật khẩu, quảng cáo, chào mời vay
-        "код подтверждения", "никому не сообщайте", "не сообщайте", "пароль", "код:", "одобрен кредит",
-        "одобрена кредит", "предварительно одобрен", "кредитный лимит", "акция", "скидк", "промокод",
-    )
-    private val INCOME = listOf(
-        "nhận được", "nhan duoc", "vừa nhận", "vua nhan", "đã nhận", "da nhan", "nhận tiền", "nhan tien",
-        "báo có", "bao co", "ghi có", "ghi co", "được cộng", "duoc cong", "cộng tiền", "cong tien",
-        "hoàn tiền", "hoan tien", "received", "credited", "refund", "you got",
-        "зачисление", "зачислен", "поступление", "поступил", "пополнение", "входящий перевод",
-        "перевод от", "перевод из", "по сбп от", "вам перевел", "вам перевёл", "получен", "возврат",
-        "отмена покупки", "отмена операции", "кэшбэк", "кешбэк", "зарплат", "аванс",
-    )
-    private val EXPENSE = listOf(
-        "thanh toán", "thanh toan", "bị trừ", "bi tru", "trừ tiền", "tru tien", "đã chuyển", "da chuyen",
-        "chuyển tiền thành công", "chuyen tien thanh cong", "chuyển đi", "chuyen di", "rút tiền", "rut tien",
-        "báo nợ", "bao no", "ghi nợ", "ghi no", "debited", "paid", "payment", "spent", "purchase", "you sent",
-        "покупка", "оплата", "списание", "списан", "выдача", "снятие", "перевод", "платёж", "платеж",
-        "автоплатёж", "автоплатеж", "комиссия", "погашение",
-    )
-    private val BALANCE = listOf(
-        "số dư", "so du", "sd:", "sd ", "sodu", "balance", "bal:", "avail", "баланс", "остаток", "доступно",
-    )
-    private val NOTE_KEYS = Regex(
-        """(?iu)(?:\bND|nội dung|noi dung|lời nhắn|loi nhan|tin nhắn|description|memo|message|сообщение|комментарий|назначение)\s*[:：]\s*([^|\n]+)"""
-    )
+    private const val SP = "    '’" // dấu nhóm hàng nghìn kiểu khoảng trắng / dấu nháy
 
-    private const val SP = "   " // khoảng trắng, kể cả khoảng trắng không ngắt (hay dùng trong số tiếng Nga)
     private val NUMBER = Regex(
-        """(?U)(?<![\w.,:/])(\d{1,3}(?:[.,]\d{3})+|\d{1,3}(?:[$SP]\d{3})+|\d+)(?:[.,](\d{1,2}))?(?![\d.,]\d)"""
+        // 1,23,456 (Ấn Độ) | 1.234 / 1,234 / 1 234 / 1'234 | 1234 ; phần lẻ 1–2 chữ số
+        """(?U)(?<!\d)(\d{1,2}(?:,\d{2})+,\d{3}|\d{1,3}(?:[.,]\d{3})+|\d{1,3}(?:[$SP]\d{3})+|\d+)(?:[.,](\d{1,2}))?(?![\d.,]\d)"""
     )
-    private val SUFFIX = Regex(
-        """(?iu)^[$SP]?(vnd|vnđ|đ|usd|us\$|\$|eur|€|gbp|£|jpy|¥|krw|₩|thb|฿|sgd|aud|rub|рублей|рубля|рубль|руб\.?|р\.?|₽|d)(?!\p{L})"""
-    )
-    private val PREFIX = Regex("""(?iu)(\$|€|£|¥|₩|฿|₽|vnd|usd|eur|gbp|rub)[$SP]?$""")
-
-    // Dùng để làm gọn ghi chú cho thông báo tiếng Nga
-    private val CARD = Regex("""(?iU)\b(?:mir|visa|ecmc|maes|mc|счёт|счет|карта|карты)[\s\-*•]*\d{4}\b""")
-    private val TIME = Regex("""\b\d{1,2}:\d{2}(?::\d{2})?\b""")
-    private val DATE = Regex("""\b\d{1,2}\.\d{1,2}(?:\.\d{2,4})?\b""")
-    private val CYRILLIC = Regex("""\p{IsCyrillic}""")
 
     private data class Candidate(
-        val minor: Long, val sign: Char?, val currency: Boolean, val start: Int, val endWithSuffix: Int, val tokenStart: Int,
+        val minor: Long, val sign: Char?, val currency: String?, val hasCurrency: Boolean,
+        val start: Int, val tokenStart: Int, val tokenEnd: Int,
     )
 
+    private val CARD = Regex(
+        """(?iU)(?:\b(?:mir|visa|ecmc|maes|mc|amex|card|thẻ|tk|acct|a/c|account|счёт|счет|карта|карты|cuenta|tarjeta|carte|compte|karte|konto|conta|cartão|kartu|rekening|kart|karty)(?!\p{L})|カード|卡|카드)[\s\-*•·xX#№.:]*\d{2,}"""
+    )
+    private val MASKED = Regex("""(?U)[*xX•·#]{1,}\d{3,6}\b""")
+    private val LONG_DIGITS = Regex("""\d{6,}""")
+    private val TIME = Regex("""\b\d{1,2}:\d{2}(?::\d{2})?\b""")
+    private val DATE = Regex("""\b\d{1,4}[./-]\d{1,2}(?:[./-]\d{2,4})?\b""")
+
     fun parse(title: String, text: String): Result? {
-        val full = listOf(title, text).filter { it.isNotBlank() }.joinToString("\n")
-        val lower = full.lowercase()
-        if (SKIP.any { it in lower }) return null
+        val full = normalize(listOf(title, text).filter { it.isNotBlank() }.joinToString("\n"))
+        // Chuyển chữ thường từng ký tự để giữ nguyên vị trí (VD chữ İ tiếng Thổ khi viết thường dài 2 ký tự)
+        val lower = String(CharArray(full.length) { full[it].lowercaseChar() })
+        if (BankLexicon.SKIP.any { it in lower }) return null
+        val textStart = if (title.isNotBlank() && text.isNotBlank()) title.length + 1 else 0
 
         val candidates = NUMBER.findAll(lower).mapNotNull { m ->
-            val intPart = m.groupValues[1].filter(Char::isDigit)
-            if (intPart.length > 13) return@mapNotNull null
-            val frac = m.groupValues[2].padEnd(2, '0').take(2)
-            val minor = intPart.toLong() * 100 + frac.toLong()
-            // Dấu +/- đứng ngay trước (không phải dấu gạch trong ngày tháng như 15-12-2026 hay MIR-1234)
-            var i = m.range.first - 1
-            var tokenStart = m.range.first
+            val (intRaw, fracRaw) = m.groupValues[1] to m.groupValues[2]
+            val intPart = intRaw.filter(Char::isDigit)
+            if (intPart.isEmpty() || intPart.length > 13) return@mapNotNull null
+            val minor = intPart.toLong() * 100 + fracRaw.padEnd(2, '0').take(2).toLong()
+            if (minor == 0L) return@mapNotNull null
+
+            val st = m.range.first
+            if (m.range.last + 1 < lower.length && lower[m.range.last + 1].isDigit()) return@mapNotNull null
+
+            // Ký hiệu/mã tiền tệ đứng ngay trước hoặc ngay sau số
+            val pre = currencyBefore(full, lower, st)
+            // Số dính liền chữ cái (không phải chữ Hán/Hàn/Thái) hoặc dấu . , : / chỉ hợp lệ khi đó là ký hiệu tiền: "Rp150.000", "Rs.1,234"
+            val prev = if (st > 0) lower[st - 1] else ' '
+            if ((prev in ".,:/" || (prev.isLetter() && !isCjk(prev))) && pre == null) return@mapNotNull null
+            val post = currencyAfter(full, lower, m.range.last + 1)
+            var tokenStart = pre?.first ?: m.range.first
+            val tokenEnd = post?.first ?: (m.range.last + 1)
+
+            // Dấu +/− đứng trước (số hoặc ký hiệu tiền), không phải dấu gạch trong ngày tháng / số thẻ
+            var i = tokenStart - 1
             while (i >= 0 && lower[i] in SP) i--
             var sign: Char? = null
-            if (i >= 0 && (lower[i] == '+' || lower[i] == '-' || lower[i] == '−') &&
-                (i == 0 || !lower[i - 1].isLetterOrDigit())
-            ) {
+            if (i >= 0 && lower[i] in "+-−–" && (i == 0 || !lower[i - 1].isLetterOrDigit())) {
                 sign = if (lower[i] == '+') '+' else '-'
                 tokenStart = i
             }
-            val before = lower.substring(0, tokenStart)
-            val after = lower.substring(m.range.last + 1)
-            val suffix = SUFFIX.find(after)
-            val prefix = PREFIX.find(before)
-            if (prefix != null) tokenStart = prefix.range.first
-            val currency = suffix != null || prefix != null
-            val end = m.range.last + 1 + (suffix?.range?.last?.plus(1) ?: 0)
-            if (minor == 0L) null else Candidate(minor, sign, currency, m.range.first, end, tokenStart)
+            val code = pre?.second ?: post?.second
+            Candidate(minor, sign, code?.takeIf { it.isNotEmpty() }, pre != null || post != null, m.range.first, tokenStart, tokenEnd)
         }.toList()
 
-        val signed = candidates.firstOrNull { it.sign != null && (it.currency || it.minor >= 100_00) }
+        val signed = candidates.firstOrNull { it.sign != null && (it.hasCurrency || it.minor >= 100_00) }
         val chosen = signed ?: candidates.firstOrNull { c ->
-            c.currency && BALANCE.none { b -> lower.substring(maxOf(0, c.tokenStart - 14), c.tokenStart).contains(b) }
+            c.hasCurrency && BankLexicon.BALANCE.none { b -> lower.substring(maxOf(0, c.tokenStart - 18), c.tokenStart).contains(b) }
         } ?: return null
 
         val type = when (chosen.sign) {
             '+' -> TxType.INCOME
             '-' -> TxType.EXPENSE
-            else -> {
-                val inc = earliest(lower, INCOME)
-                val exp = earliest(lower, EXPENSE)
-                when {
-                    inc == null && exp == null -> return null
-                    exp == null -> TxType.INCOME
-                    inc == null -> TxType.EXPENSE
-                    // "Перевод" đơn thuần là chuyển đi; nếu có cụm chuyển đến (перевод от, по СБП от...) thì là thu
-                    exp.third in WEAK_EXPENSE -> TxType.INCOME
-                    // Cùng vị trí (VD "перевод от" và "перевод"): từ khoá dài hơn, cụ thể hơn thắng
-                    inc.first == exp.first -> if (inc.second >= exp.second) TxType.INCOME else TxType.EXPENSE
-                    inc.first < exp.first -> TxType.INCOME
-                    else -> TxType.EXPENSE
-                }
-            }
+            // Ưu tiên nội dung; tiêu đề (tên ứng dụng như "支付宝") chỉ dùng khi nội dung không có từ khoá
+            else -> (if (textStart > 0) keywordType(lower.substring(textStart)) else null) ?: keywordType(lower) ?: return null
         }
 
-        val note = NOTE_KEYS.find(full)?.groupValues?.get(1)?.trim()?.trimEnd('.')?.takeIf { it.isNotBlank() }
-            ?: (if (CYRILLIC.containsMatchIn(full)) russianNote(full, lower, chosen) else null)
+        val note = noteKey(full)
+            ?: cleanNote(full, lower, chosen, textStart)
             ?: title.ifBlank { text }.trim().take(80)
-        return Result(type, chosen.minor, note)
+        return Result(type, chosen.minor, note, chosen.currency)
     }
 
-    private val WEAK_EXPENSE = setOf("перевод")
+    /** Chữ số / dấu câu toàn khổ (tiếng Nhật, Trung) -> ASCII. */
+    private fun normalize(s: String): String = buildString(s.length) {
+        for (ch in s) append(
+            when (ch) {
+                in '０'..'９' -> '0' + (ch - '０')
+                '，' -> ','
+                '．' -> '.'
+                '－' -> '-'
+                '＋' -> '+'
+                else -> ch
+            }
+        )
+    }
 
-    /** Vị trí, độ dài và nội dung của từ khoá xuất hiện sớm nhất. */
+    /** (vị trí bắt đầu, mã ISO hoặc "" nếu không rõ) của ký hiệu tiền ngay trước [pos]. */
+    private fun currencyBefore(full: String, lower: String, pos: Int): Pair<Int, String>? {
+        var end = pos
+        while (end > 0 && lower[end - 1] in SP) end--
+        // Mã ISO viết hoa: "USD 12.50", "RUB 450"
+        if (end >= 3) {
+            val code = full.substring(end - 3, end)
+            if (code in BankLexicon.ISO_CODES && (end - 3 == 0 || !full[end - 4].isLetter())) return (end - 3) to code
+        }
+        for ((sym, code) in BankLexicon.PREFIX_SYMBOLS) {
+            val s = end - sym.length
+            if (s < 0 || !lower.regionMatches(s, sym, 0, sym.length)) continue
+            if (sym.first().isLetter() && s > 0 && lower[s - 1].isLetter()) continue
+            return s to code
+        }
+        return null
+    }
+
+    /** (vị trí kết thúc, mã ISO hoặc "") của ký hiệu tiền ngay sau [pos]. */
+    private fun currencyAfter(full: String, lower: String, pos: Int): Pair<Int, String>? {
+        var start = pos
+        while (start < lower.length && lower[start] in SP) start++
+        if (start + 3 <= full.length) {
+            val code = full.substring(start, start + 3)
+            if (code in BankLexicon.ISO_CODES && (start + 3 == full.length || !full[start + 3].isLetter())) return (start + 3) to code
+        }
+        for ((sym, code) in BankLexicon.SUFFIX_SYMBOLS) {
+            if (!lower.regionMatches(start, sym, 0, sym.length)) continue
+            val e = start + sym.length
+            // Ký hiệu chữ cái không được dính vào một từ khác (VD "р" trong "раза")
+            if (sym.last().isLetter() && e < lower.length && lower[e].isLetter() && !isCjk(lower[e])) continue
+            return e to code
+        }
+        return null
+    }
+
+    private fun isCjk(c: Char) = Character.UnicodeScript.of(c.code).let {
+        it == Character.UnicodeScript.HAN || it == Character.UnicodeScript.HIRAGANA ||
+            it == Character.UnicodeScript.KATAKANA || it == Character.UnicodeScript.HANGUL || it == Character.UnicodeScript.THAI
+    }
+
+    /** Thu hay chi theo từ khoá xuất hiện sớm nhất (từ khoá dài, cụ thể hơn thắng khi cùng vị trí). */
+    private fun keywordType(lower: String): TxType? {
+        val inc = earliest(lower, BankLexicon.INCOME)
+        val exp = earliest(lower, BankLexicon.EXPENSE)
+        return when {
+            inc == null && exp == null -> null
+            exp == null -> TxType.INCOME
+            inc == null -> if (exp.third in BankLexicon.WEAK_TRANSFER && BankLexicon.FROM_HINTS.any { it in lower }) TxType.INCOME else TxType.EXPENSE
+            exp.third in BankLexicon.WEAK_TRANSFER -> TxType.INCOME
+            inc.first == exp.first -> if (inc.second >= exp.second) TxType.INCOME else TxType.EXPENSE
+            inc.first < exp.first -> TxType.INCOME
+            else -> TxType.EXPENSE
+        }
+    }
+
     private fun earliest(lower: String, keys: List<String>): Triple<Int, Int, String>? =
         keys.mapNotNull { k -> lower.indexOf(k).takeIf { it >= 0 }?.let { Triple(it, k.length, k) } }
             .minWithOrNull(compareBy<Triple<Int, Int, String>> { it.first }.thenByDescending { it.second })
 
+    private fun noteKey(full: String): String? =
+        BankLexicon.NOTE_KEYS.find(full)?.groupValues?.get(1)?.trim()?.trimEnd('.', '。')?.takeIf { it.isNotBlank() }
+
     /**
-     * Thông báo kiểu Sberbank: "MIR-1234 15:20 Покупка 450р PYATEROCHKA Баланс: 12 345.67р"
-     * -> "Покупка PYATEROCHKA". Bỏ số thẻ, giờ, ngày, số tiền và phần số dư.
+     * Ghi chú gọn từ chính thông báo: bỏ số thẻ/tài khoản, giờ, ngày, số tiền và phần số dư.
+     * VD "MIR-1234 15:20 Покупка 450р PYATEROCHKA Баланс: 12 345.67р" -> "Покупка PYATEROCHKA".
      */
-    private fun russianNote(full: String, lower: String, c: Candidate): String? {
-        val balanceAt = BALANCE.mapNotNull { b -> lower.indexOf(b, c.endWithSuffix).takeIf { it >= 0 } }.minOrNull()
-        val head = full.substring(0, c.tokenStart)
-        val tail = full.substring(c.endWithSuffix, balanceAt ?: full.length)
+    private fun cleanNote(full: String, lower: String, c: Candidate, textStart: Int): String? {
+        val from = minOf(textStart, c.tokenStart)
+        val balanceAt = BankLexicon.BALANCE.mapNotNull { b -> lower.indexOf(b, c.tokenEnd).takeIf { it >= 0 } }.minOrNull()
+        val head = full.substring(from, c.tokenStart)
+        val tail = full.substring(c.tokenEnd, balanceAt ?: full.length)
         var s = "$head $tail"
+        val sl = String(CharArray(s.length) { s[it].lowercaseChar() })
+        if (BankLexicon.BALANCE.any { it in sl }) return null // phần còn lại chủ yếu là thông tin số dư
         s = CARD.replace(s, " ")
+        s = MASKED.replace(s, " ")
+        s = LONG_DIGITS.replace(s, " ")
         s = TIME.replace(s, " ")
         s = DATE.replace(s, " ")
-        s = s.replace(Regex("""[\s|•,;:]+"""), " ").trim().trim('.', '-', '—', ' ')
-        // Bỏ tiêu đề app lặp lại ở đầu (VD "СберБанк")
+        s = s.replace(Regex("""[\s|•·,;:]+"""), " ").trim().trim('.', '-', '—', ' ', '。')
         s = s.replace(Regex("""(?iU)^(сбербанк|сбер|sberbank|900)\b\s*"""), "")
         return s.takeIf { it.length >= 3 }?.replaceFirstChar { it.uppercase() }?.take(80)
     }

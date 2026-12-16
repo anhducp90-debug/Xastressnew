@@ -77,7 +77,7 @@ class NotificationParserTest {
 
     @Test fun sberSmsCashWithDate() = check(
         "900", "MIR-1234 15.12.26 09:30 Выдача 5 000р ATM 123456 Баланс: 3 000р",
-        TxType.EXPENSE, 5_000_00, "Выдача ATM 123456",
+        TxType.EXPENSE, 5_000_00, "Выдача ATM",
     )
 
     @Test fun sberPushPurchaseWithKopecks() = check(
