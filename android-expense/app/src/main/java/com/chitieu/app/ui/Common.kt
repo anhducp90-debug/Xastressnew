@@ -1,5 +1,6 @@
 package com.chitieu.app.ui
 
+import com.chitieu.app.t
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -53,7 +54,7 @@ fun LocalImage(
         bmp?.let {
             Image(
                 bitmap = it.asImageBitmap(),
-                contentDescription = "Ảnh hóa đơn",
+                contentDescription = t("Ảnh hóa đơn"),
                 contentScale = contentScale,
                 modifier = Modifier.matchParentSize(),
             )

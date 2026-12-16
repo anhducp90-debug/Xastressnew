@@ -84,6 +84,11 @@ class MainActivity : ComponentActivity() {
     /** Màn hình cần mở khi chạm vào thông báo. */
     private var openRequest by mutableStateOf<Screen?>(null)
 
+    // Ngôn ngữ chọn trong app áp cho cả thành phần hệ thống (DatePicker, hộp thoại…)
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(I18n.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -192,7 +197,7 @@ class MainActivity : ComponentActivity() {
                     // Màn hình khoá PIN phủ lên trên cùng, giữ nguyên trạng thái bên dưới.
                     if (AppLock.locked) {
                         BackHandler { moveTaskToBack(true) }
-                        VerifyPin(title = "WIMM", subtitle = "Nhập mã PIN để mở app", onSuccess = { AppLock.unlock() })
+                        VerifyPin(title = "WIMM", subtitle = t("Nhập mã PIN để mở app"), onSuccess = { AppLock.unlock() })
                     }
                 }
             }

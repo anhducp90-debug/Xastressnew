@@ -1,5 +1,7 @@
 package com.chitieu.app.ui
 
+import com.chitieu.app.t
+import com.chitieu.app.tk
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -293,48 +295,86 @@ private fun DrawScope.coinSide(center: Offset, r: Float, tilt: Float) {
 // ---------------------------------------------------------------- Danh mục (tự nhận biết từ nội dung)
 
 @Immutable
-data class Category(val label: String, val icon: ImageVector)
+data class Category(val key: String, val icon: ImageVector) {
+    val label: String get() = t(key)
+}
 
 private class Rule(val category: Category, val type: TxType?, val keys: List<String>)
 
-private val SALARY = Category("Lương & thưởng", Icons.Filled.BarChart)
-private val OTHER_INCOME = Category("Thu khác", Icons.AutoMirrored.Filled.TrendingUp)
-private val OTHER_EXPENSE = Category("Khác", Icons.Filled.AccountBalanceWallet)
+private val SALARY = Category(tk("Lương & thưởng"), Icons.Filled.BarChart)
+private val OTHER_INCOME = Category(tk("Thu khác"), Icons.AutoMirrored.Filled.TrendingUp)
+private val OTHER_EXPENSE = Category(tk("Khác"), Icons.Filled.AccountBalanceWallet)
 
+// Từ khoá viết thường, so khớp chuỗi con trên " ghi chú " (có dấu cách hai đầu, nên " bp " chỉ khớp nguyên từ).
+// Nhiều ngôn ngữ: Việt, Anh, Nga và một số thương hiệu/ngân hàng quốc tế phổ biến.
 private val RULES = listOf(
-    Rule(SALARY, TxType.INCOME, listOf("lương", "luong", "thưởng", "thuong", "salary", "bonus", "зарплат", "аванс", "преми")),
-    Rule(Category("Ăn uống", Icons.Filled.Restaurant), TxType.EXPENSE, listOf(
-        "ăn", "cơm", "phở", "bún", "cafe", "cà phê", "coffee", "trà sữa", "nhà hàng", "kfc", "highlands", "starbucks",
-        "food", "обед", "ужин", "завтрак", "кафе", "ресторан", "кофе", "еда", "вкусно", "макдон", "kfc", "бургер", "шоколадница",
+    Rule(SALARY, TxType.INCOME, listOf(
+        "lương", "luong", "thưởng", "thuong", "salary", "payroll", "wage", "bonus", "paycheck",
+        "зарплат", "аванс", "преми", "gehalt", "lohn", "sueldo", "salario", "nómina", "salaire", "stipendio", "salário",
+        "gaji", "maaş", "wynagrodzenie", "給与", "工资", "급여", "เงินเดือน",
     )),
-    Rule(Category("Đi chợ", Icons.Filled.LocalGroceryStore), TxType.EXPENSE, listOf(
-        "chợ", "siêu thị", "winmart", "coopmart", "bách hóa", "bach hoa", "grocery",
+    Rule(Category(tk("Ăn uống"), Icons.Filled.Restaurant), TxType.EXPENSE, listOf(
+        "ăn", "cơm", "phở", "bún", "cafe", "café", "cà phê", "coffee", "trà sữa", "nhà hàng", "kfc", "highlands", "starbucks",
+        "food", "restaurant", "lunch", "dinner", "breakfast", "mcdonald", "burger", "pizza", "domino", "subway ", "uber eats",
+        "doordash", "deliveroo", "just eat", "swiggy", "zomato", "grabfood", "foodpanda", "glovo", "wolt", "ifood", "rappi",
+        "обед", "ужин", "завтрак", "кафе", "ресторан", "кофе", "еда", "вкусно", "макдон", "бургер", "шоколадница",
+        "restaurante", "comida", "essen", "repas", "makan", "yemek", "餐", "食", "飯", "식당", "อาหาร",
+    )),
+    Rule(Category(tk("Đi chợ"), Icons.Filled.LocalGroceryStore), TxType.EXPENSE, listOf(
+        "chợ", "siêu thị", "winmart", "coopmart", "bách hóa", "bach hoa", "grocery", "groceries", "supermarket",
+        "walmart", "tesco", "aldi", "lidl", "carrefour", "sainsbury", "kroger", "costco", "whole foods", "safeway",
+        "rewe", "edeka", "kaufland", "biedronka", "żabka", "migros", "mercadona", "big bazaar", "dmart", "indomaret",
+        "alfamart", "7-eleven", "familymart", "lawson", "fairprice", "lotus", "big c", "сільпо", "атб",
         "пятерочка", "пятёрочка", "pyaterochka", "магнит", "magnit", "перекрест", "perekrestok", "вкусвилл", "vkusvill",
         "лента", "lenta", "ашан", "auchan", "дикси", "dixy", "продукт", "супермаркет", "spar", "metro c&c",
+        "supermercado", "supermarché", "超市", "スーパー", "마트",
     )),
-    Rule(Category("Đi lại", Icons.Filled.DirectionsCar), TxType.EXPENSE, listOf(
+    Rule(Category(tk("Đi lại"), Icons.Filled.DirectionsCar), TxType.EXPENSE, listOf(
         "xăng", "grab", "taxi", "gửi xe", "vé xe", "be ", "xanh sm", "uber", "metro", "bus",
+        "lyft", "bolt", "fuel", "petrol", "gasoline", " gas station", "shell", " bp ", "parking", "toll", "train",
+        "railway", "airline", "flight", "ola ", "gojek", "careem", "transport", "tfl", "oyster", "deutsche bahn",
         "метро", "такси", "яндекс go", "yandex go", "бензин", "азс", "лукойл", "транспорт", "тройка", "ржд",
+        "gasolina", "combustible", "tankstelle", "essence", "carburant", "bensin", "benzin", "加油", "交通", "주유",
     )),
-    Rule(Category("Hóa đơn", Icons.AutoMirrored.Filled.ReceiptLong), TxType.EXPENSE, listOf(
+    Rule(Category(tk("Hóa đơn"), Icons.AutoMirrored.Filled.ReceiptLong), TxType.EXPENSE, listOf(
         "hóa đơn", "hoa don", "cước", "internet", "wifi", "netflix", "spotify", "icloud", "youtube",
+        "bill", "utility", "utilities", "electric", "water bill", "phone", "mobile", "broadband", "subscription",
+        "verizon", "at&t", "t-mobile", "vodafone", "airtel", "jio", "telkomsel", "disney", "prime video",
+        "apple.com", "google play", "chatgpt", "openai",
         "связь", "мтс", "mts", "билайн", "beeline", "мегафон", "megafon", "теле2", "tele2", "подписк", "интернет", "автоплат",
+        "factura", "rechnung", "facture", "tagihan", "fatura", "账单", "請求", "요금",
     )),
-    Rule(Category("Mua sắm", Icons.Filled.ShoppingCart), TxType.EXPENSE, listOf(
+    Rule(Category(tk("Mua sắm"), Icons.Filled.ShoppingCart), TxType.EXPENSE, listOf(
         "mua", "shopee", "lazada", "tiki", "điện thoại", "quần áo", "giày", "ozon", "wildberries", "яндекс маркет",
         "одежд", "покупк", "shop", "store", "market", "dns", "м.видео", "mvideo",
+        "amazon", "ebay", "aliexpress", "temu", "shein", "zara", "h&m", "uniqlo", "ikea", "target", "best buy",
+        "flipkart", "myntra", "mercado libre", "tokopedia", "trendyol", "allegro", "zalando", "rakuten", "taobao",
+        "jd.com", "coupang", "compra", "einkauf", "achat", "belanja", "购物", "買", "쇼핑",
     )),
-    Rule(Category("Nhà ở", Icons.Filled.Home), TxType.EXPENSE, listOf(
+    Rule(Category(tk("Nhà ở"), Icons.Filled.Home), TxType.EXPENSE, listOf(
         "nhà", "thuê", "tiền điện", "tiền nước", "điện nước", "квартир", "аренд", "жкх", "коммунал", "ипотек",
+        " rent", "mortgage", "landlord", "housing", "alquiler", "hipoteca", "miete", "loyer", "aluguel", "sewa", "kira",
+        "czynsz", "房租", "家賃", "월세",
     )),
-    Rule(Category("Sức khỏe", Icons.Filled.Favorite), TxType.EXPENSE, listOf(
+    Rule(Category(tk("Sức khỏe"), Icons.Filled.Favorite), TxType.EXPENSE, listOf(
         "thuốc", "bệnh viện", "khám", "nha khoa", "pharmacy", "аптек", "клиник", "врач", "стоматолог",
+        "hospital", "clinic", "doctor", "dental", "dentist", "medical", "health", "cvs", "walgreens", "boots",
+        "apotheke", "farmacia", "pharmacie", "apotek", "eczane", "apteka", "药", "薬", "약국", "โรงพยาบาล",
     )),
-    Rule(Category("Giải trí", Icons.Filled.Movie), TxType.EXPENSE, listOf(
+    Rule(Category(tk("Giải trí"), Icons.Filled.Movie), TxType.EXPENSE, listOf(
         "phim", "cinema", "game", "du lịch", "karaoke", "кино", "игр", "театр", "концерт",
+        "movie", "concert", "steam", "playstation", "xbox", "nintendo", "ticket", "hotel", "airbnb", "booking.com",
+        "agoda", "travel", "gym", "fitness", "kino", "电影", "映画", "영화",
     )),
-    Rule(Category("Rút tiền", Icons.Filled.Payments), TxType.EXPENSE, listOf("rút", "atm", "выдача", "снятие", "наличн")),
-    Rule(Category("Chuyển khoản", Icons.Filled.SwapHoriz), null, listOf("chuyển", "chuyen", "перевод", "сбп", "transfer")),
+    Rule(Category(tk("Rút tiền"), Icons.Filled.Payments), TxType.EXPENSE, listOf(
+        "rút", "atm", "выдача", "снятие", "наличн", "cash withdrawal", "withdrawal", "retiro", "bargeld", "retrait",
+        "saque", "tarik tunai", "取款", "引出", "출금",
+    )),
+    Rule(Category(tk("Chuyển khoản"), Icons.Filled.SwapHoriz), null, listOf(
+        "chuyển", "chuyen", "перевод", "сбп", "transfer", "zelle", "venmo", "cash app", " upi", "paypal", " wise ",
+        "revolut", " pix ", "bizum", "spei", "überweisung", "virement", "transferencia", "transferência", "przelew",
+        "havale", "转账", "振込", "송금", "โอน",
+    )),
 )
 
 /** Đoán danh mục từ nội dung giao dịch để hiển thị biểu tượng và thống kê. */
@@ -349,12 +389,14 @@ fun categoryOf(type: TxType, note: String): Category {
 
 // ---------------------------------------------------------------- Thanh điều hướng dưới
 
-enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
-    HOME("Trang chủ", Icons.Outlined.Home, Icons.Filled.Home),
-    STATS("Tổng kết", Icons.Outlined.BarChart, Icons.Filled.BarChart),
+enum class Tab(private val key: String, val icon: ImageVector, val selectedIcon: ImageVector) {
+    HOME(tk("Trang chủ"), Icons.Outlined.Home, Icons.Filled.Home),
+    STATS(tk("Tổng kết"), Icons.Outlined.BarChart, Icons.Filled.BarChart),
     PET("Wimmi", Icons.Outlined.Pets, Icons.Filled.Pets),
-    MISSIONS("Nhiệm vụ", Icons.Outlined.EmojiEvents, Icons.Filled.EmojiEvents),
-    SETTINGS("Cài đặt", Icons.Outlined.Settings, Icons.Outlined.Settings),
+    MISSIONS(tk("Nhiệm vụ"), Icons.Outlined.EmojiEvents, Icons.Filled.EmojiEvents),
+    SETTINGS(tk("Cài đặt"), Icons.Outlined.Settings, Icons.Outlined.Settings);
+
+    val label: String get() = t(key)
 }
 
 @Composable

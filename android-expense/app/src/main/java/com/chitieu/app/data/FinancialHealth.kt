@@ -1,5 +1,6 @@
 package com.chitieu.app.data
 
+import com.chitieu.app.t
 import kotlin.math.roundToInt
 
 /**
@@ -33,11 +34,11 @@ object FinancialHealth {
         val parts = listOf(savings(i), spending(i), debt(i), buffer(i))
         val total = parts.sumOf { it.points }.coerceIn(0, 100)
         val grade = when {
-            !i.hasData -> "Chưa đủ dữ liệu"
-            total >= 80 -> "Rất tốt"
-            total >= 60 -> "Khá"
-            total >= 40 -> "Trung bình"
-            else -> "Cần cải thiện"
+            !i.hasData -> t("Chưa đủ dữ liệu")
+            total >= 80 -> t("Rất tốt")
+            total >= 60 -> t("Khá")
+            total >= 40 -> t("Trung bình")
+            else -> t("Cần cải thiện")
         }
         return Score(total, grade, parts, i.hasData)
     }
@@ -46,60 +47,60 @@ object FinancialHealth {
 
     private fun savings(i: Inputs): Part {
         if (i.income30 <= 0) return Part(
-            "Tiết kiệm", 0, 35, "Chưa có khoản thu trong 30 ngày",
-            "Ghi lại các khoản thu để tính được tỷ lệ tiết kiệm.",
+            t("Tiết kiệm"), 0, 35, t("Chưa có khoản thu trong 30 ngày"),
+            t("Ghi lại các khoản thu để tính được tỷ lệ tiết kiệm."),
         )
         val rate = (i.income30 - i.expense30).toDouble() / i.income30
         val pts = (lerp(rate, 0.0, 0.20) * 35).roundToInt()
         return Part(
-            "Tiết kiệm", pts, 35, "Để dành ${(rate * 100).roundToInt()}% thu nhập",
-            if (pts < 35) "Mục tiêu: để dành ít nhất 20% thu nhập mỗi tháng." else null,
+            t("Tiết kiệm"), pts, 35, t("Để dành {0}% thu nhập", (rate * 100).roundToInt()),
+            if (pts < 35) t("Mục tiêu: để dành ít nhất 20% thu nhập mỗi tháng.") else null,
         )
     }
 
     private fun spending(i: Inputs): Part {
         val avg = i.avgPrevExpense
         if (avg == null || avg <= 0) return Part(
-            "Kiểm soát chi tiêu", 14, 20, "Chưa đủ lịch sử để so sánh",
-            "Sau vài tháng dùng WIMM, điểm này sẽ chính xác hơn.",
+            t("Kiểm soát chi tiêu"), 14, 20, t("Chưa đủ lịch sử để so sánh"),
+            t("Sau vài tháng dùng WIMM, điểm này sẽ chính xác hơn."),
         )
         val ratio = i.expense30.toDouble() / avg
         val pts = ((1 - lerp(ratio, 1.0, 1.5)) * 20).roundToInt()
         val pct = ((ratio - 1) * 100).roundToInt()
         return Part(
-            "Kiểm soát chi tiêu", pts, 20,
-            if (pct > 0) "Chi tăng $pct% so với trung bình" else "Chi giảm ${-pct}% so với trung bình",
-            if (pts < 20) "Xem tab Tổng kết để biết nhóm chi nào đang tăng." else null,
+            t("Kiểm soát chi tiêu"), pts, 20,
+            if (pct > 0) t("Chi tăng {0}% so với trung bình", pct) else t("Chi giảm {0}% so với trung bình", -pct),
+            if (pts < 20) t("Xem tab Tổng kết để biết nhóm chi nào đang tăng.") else null,
         )
     }
 
     private fun debt(i: Inputs): Part {
-        if (i.iOweRemaining <= 0) return Part("Nợ", 25, 25, "Không có khoản nợ phải trả", null)
+        if (i.iOweRemaining <= 0) return Part(t("Nợ"), 25, 25, t("Không có khoản nợ phải trả"), null)
         val burden = if (i.income30 > 0) i.iOweRemaining.toDouble() / i.income30 else Double.MAX_VALUE
         var pts = ((1 - lerp(burden, 0.0, 3.0)) * 25).roundToInt()
         if (i.overdueIOwe > 0) pts = (pts - 10).coerceAtLeast(0)
         val detail = buildString {
-            append(if (burden == Double.MAX_VALUE) "Có nợ nhưng chưa có thu nhập" else "Nợ bằng ${"%.1f".format(burden)} tháng thu nhập")
-            if (i.overdueIOwe > 0) append(" · ${i.overdueIOwe} khoản quá hạn")
+            append(if (burden == Double.MAX_VALUE) t("Có nợ nhưng chưa có thu nhập") else t("Nợ bằng {0} tháng thu nhập", "%.1f".format(burden)))
+            if (i.overdueIOwe > 0) append(t(" · {0} khoản quá hạn", i.overdueIOwe))
         }
         return Part(
-            "Nợ", pts, 25, detail,
-            if (i.overdueIOwe > 0) "Ưu tiên trả các khoản đã quá hạn." else "Trả dần nợ để tăng điểm.",
+            t("Nợ"), pts, 25, detail,
+            if (i.overdueIOwe > 0) t("Ưu tiên trả các khoản đã quá hạn.") else t("Trả dần nợ để tăng điểm."),
         )
     }
 
     private fun buffer(i: Inputs): Part {
         val monthly = maxOf(i.expense30, i.avgPrevExpense ?: 0)
         if (i.netWorth <= 0) return Part(
-            "Quỹ dự phòng", 0, 20, "Chưa có tài sản tích luỹ",
-            "Dành dần một khoản đủ cho 3 tháng chi tiêu.",
+            t("Quỹ dự phòng"), 0, 20, t("Chưa có tài sản tích luỹ"),
+            t("Dành dần một khoản đủ cho 3 tháng chi tiêu."),
         )
-        if (monthly <= 0) return Part("Quỹ dự phòng", 20, 20, "Có tích luỹ, chưa phát sinh chi tiêu", null)
+        if (monthly <= 0) return Part(t("Quỹ dự phòng"), 20, 20, t("Có tích luỹ, chưa phát sinh chi tiêu"), null)
         val months = i.netWorth.toDouble() / monthly
         val pts = (lerp(months, 0.0, 3.0) * 20).roundToInt()
         return Part(
-            "Quỹ dự phòng", pts, 20, "Đủ chi tiêu ${"%.1f".format(months)} tháng",
-            if (pts < 20) "Mục tiêu: tích luỹ đủ 3 tháng chi tiêu." else null,
+            t("Quỹ dự phòng"), pts, 20, t("Đủ chi tiêu {0} tháng", "%.1f".format(months)),
+            if (pts < 20) t("Mục tiêu: tích luỹ đủ 3 tháng chi tiêu.") else null,
         )
     }
 

@@ -1,5 +1,6 @@
 package com.chitieu.app.data
 
+import com.chitieu.app.t
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
@@ -258,6 +259,9 @@ class Repository(private val context: Context) {
         pkg: String, label: String, parsed: NotificationParser.Result,
         rawText: String, postedAt: Long, autoAdd: Boolean,
     ): Boolean = io {
+        // Giao dịch bằng đồng tiền khác đơn vị của app (VD thẻ quốc tế): giữ nguyên số, ghi rõ mã tiền tệ vào ghi chú
+        val cur = parsed.currency
+        val note = if (cur != null && cur != AppSettings.currency.code && !parsed.note.contains(cur, true)) "${parsed.note} ($cur)" else parsed.note
         db.rawQuery(
             "SELECT 1 FROM pending WHERE package=? AND raw_text=? AND posted_at>?",
             arrayOf(pkg, rawText, (postedAt - 30 * 60_000).toString())
@@ -268,7 +272,7 @@ class Repository(private val context: Context) {
             put("app_label", label)
             put("type", parsed.type.name)
             put("amount", parsed.amount)
-            put("note", parsed.note)
+            put("note", note)
             put("raw_text", rawText)
             put("posted_at", postedAt)
             put("status", if (autoAdd) 1 else 0)
@@ -278,7 +282,7 @@ class Repository(private val context: Context) {
                 put("period_id", ensureOpenPeriod().id)
                 put("type", parsed.type.name)
                 put("amount", parsed.amount)
-                put("note", parsed.note)
+                put("note", note)
                 put("created_at", postedAt)
             })
         }
@@ -385,7 +389,7 @@ class Repository(private val context: Context) {
                     insertTx(
                         if (d.direction == DebtDirection.OWED_TO_ME) TxType.EXPENSE else TxType.INCOME,
                         d.amount,
-                        (if (d.direction == DebtDirection.OWED_TO_ME) "Cho ${d.person} mượn" else "Vay ${d.person}") +
+                        (if (d.direction == DebtDirection.OWED_TO_ME) t("Cho {0} mượn", d.person) else t("Vay {0}", d.person)) +
                             d.note.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
                         d.createdAt,
                     )
@@ -420,7 +424,7 @@ class Repository(private val context: Context) {
                 insertTx(
                     if (debt.direction == DebtDirection.OWED_TO_ME) TxType.INCOME else TxType.EXPENSE,
                     amount,
-                    (if (debt.direction == DebtDirection.OWED_TO_ME) "${debt.person} trả nợ" else "Trả nợ ${debt.person}") +
+                    (if (debt.direction == DebtDirection.OWED_TO_ME) t("{0} trả nợ", debt.person) else t("Trả nợ {0}", debt.person)) +
                         note.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
                     paidAt,
                 )

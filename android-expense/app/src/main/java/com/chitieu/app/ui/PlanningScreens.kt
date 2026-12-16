@@ -1,5 +1,6 @@
 package com.chitieu.app.ui
 
+import com.chitieu.app.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -115,8 +116,8 @@ fun BudgetScreen(repo: Repository, onBack: () -> Unit) {
         containerColor = c.ivory,
         topBar = {
             TopAppBar(
-                title = { Text("Ngân sách") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại") } },
+                title = { Text(t("Ngân sách")) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Quay lại")) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = c.ivory),
             )
         },
@@ -130,7 +131,7 @@ fun BudgetScreen(repo: Repository, onBack: () -> Unit) {
             status?.let { s ->
                 item {
                     PremiumCard(Modifier.fillMaxWidth(), padding = 18.dp) {
-                        Text("Tháng này", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                        Text(t("Tháng này"), style = MaterialTheme.typography.titleMedium, color = c.ink)
                         Spacer(Modifier.height(8.dp))
                         Text(
                             "${money(s.spentMonth)} / ${money(s.monthly)}",
@@ -140,15 +141,15 @@ fun BudgetScreen(repo: Repository, onBack: () -> Unit) {
                         Bar(s.spentMonth.toFloat() / s.monthly, s.spentMonth > s.monthly)
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            if (s.spentMonth <= s.monthly) "Còn ${money(s.monthly - s.spentMonth)} cho ${s.daysLeft} ngày · khoảng ${money(s.dailyRemaining)}/ngày"
-                            else "Đã chi nhiều hơn dự kiến ${money(s.spentMonth - s.monthly)}. Không sao, mình điều chỉnh kế hoạch nhé.",
+                            if (s.spentMonth <= s.monthly) t("Còn {0} cho {1} ngày · khoảng {2}/ngày", money(s.monthly - s.spentMonth), s.daysLeft, money(s.dailyRemaining))
+                            else t("Đã chi nhiều hơn dự kiến {0}. Không sao, mình điều chỉnh kế hoạch nhé.", money(s.spentMonth - s.monthly)),
                             style = MaterialTheme.typography.bodyMedium, color = c.inkMuted,
                         )
                     }
                 }
                 item {
                     PremiumCard(Modifier.fillMaxWidth(), padding = 18.dp) {
-                        Text("Hôm nay", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                        Text(t("Hôm nay"), style = MaterialTheme.typography.titleMedium, color = c.ink)
                         Spacer(Modifier.height(8.dp))
                         Text(
                             "${money(s.spentToday)} / ${money(s.daily)}",
@@ -157,7 +158,7 @@ fun BudgetScreen(repo: Repository, onBack: () -> Unit) {
                         Spacer(Modifier.height(8.dp))
                         Bar(if (s.daily == 0L) 0f else s.spentToday.toFloat() / s.daily, s.spentToday > s.daily)
                         Text(
-                            "Ngân sách ngày = ngân sách tháng ÷ số ngày trong tháng",
+                            t("Ngân sách ngày = ngân sách tháng ÷ số ngày trong tháng"),
                             style = MaterialTheme.typography.bodySmall, color = c.inkMuted, modifier = Modifier.padding(top = 8.dp),
                         )
                     }
@@ -165,13 +166,13 @@ fun BudgetScreen(repo: Repository, onBack: () -> Unit) {
             }
             item {
                 PremiumCard(Modifier.fillMaxWidth(), padding = 18.dp) {
-                    Text(if (status == null) "Đặt ngân sách chi tiêu tháng" else "Điều chỉnh ngân sách", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                    Text(if (status == null) t("Đặt ngân sách chi tiêu tháng") else t("Điều chỉnh ngân sách"), style = MaterialTheme.typography.titleMedium, color = c.ink)
                     Text(
-                        "Bạn tự chọn con số phù hợp với mình. Thay đổi áp dụng cho nhiệm vụ WIMM LIFE từ ngày mai.",
+                        t("Bạn tự chọn con số phù hợp với mình. Thay đổi áp dụng cho nhiệm vụ WIMM LIFE từ ngày mai."),
                         style = MaterialTheme.typography.bodySmall, color = c.inkMuted,
                     )
                     Spacer(Modifier.height(10.dp))
-                    AmountField(input, { input = it }, "Ngân sách tháng")
+                    AmountField(input, { input = it }, t("Ngân sách tháng"))
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
@@ -179,17 +180,17 @@ fun BudgetScreen(repo: Repository, onBack: () -> Unit) {
                                 val v = amountToMinor(input) ?: 0
                                 if (v > 0) scope.launch {
                                     repo.setBudget(v)
-                                    Praise.show("Bạn vừa lên kế hoạch chi tiêu thật chu đáo.", Mood.PROUD)
+                                    Praise.show(t("Bạn vừa lên kế hoạch chi tiêu thật chu đáo."), Mood.PROUD)
                                     DataEvents.bump(); reload++
                                 }
                             },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(containerColor = c.emeraldDeep),
-                        ) { Text("Lưu") }
+                        ) { Text(t("Lưu")) }
                         if (status != null) OutlinedButton(
                             onClick = { scope.launch { repo.setBudget(0); input = ""; DataEvents.bump(); reload++ } },
                             modifier = Modifier.weight(1f),
-                        ) { Text("Tắt ngân sách") }
+                        ) { Text(t("Tắt ngân sách")) }
                     }
                 }
             }
@@ -215,9 +216,9 @@ fun GoalsScreen(repo: Repository, onBack: () -> Unit) {
         containerColor = c.ivory,
         topBar = {
             TopAppBar(
-                title = { Text("Mục tiêu tiết kiệm") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại") } },
-                actions = { IconButton(onClick = { adding = true }) { Icon(Icons.Default.Add, "Thêm mục tiêu") } },
+                title = { Text(t("Mục tiêu tiết kiệm")) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Quay lại")) } },
+                actions = { IconButton(onClick = { adding = true }) { Icon(Icons.Default.Add, t("Thêm mục tiêu")) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = c.ivory),
             )
         },
@@ -230,7 +231,7 @@ fun GoalsScreen(repo: Repository, onBack: () -> Unit) {
         ) {
             item {
                 Text(
-                    "Góp vào mục tiêu là để dành một phần số dư cho mục tiêu đó. Thu, chi và số dư của bạn không thay đổi.",
+                    t("Góp vào mục tiêu là để dành một phần số dư cho mục tiêu đó. Thu, chi và số dư của bạn không thay đổi."),
                     style = MaterialTheme.typography.bodySmall, color = c.inkMuted,
                 )
             }
@@ -239,10 +240,10 @@ fun GoalsScreen(repo: Repository, onBack: () -> Unit) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         IconBadge(Icons.Default.Flag, c.goldDeep, c.goldSoft, 52.dp)
                         Spacer(Modifier.height(10.dp))
-                        Text("Chưa có mục tiêu", style = MaterialTheme.typography.titleMedium, color = c.ink)
-                        Text("Ví dụ: Quỹ dự phòng, Vé máy bay về Việt Nam…", style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
+                        Text(t("Chưa có mục tiêu"), style = MaterialTheme.typography.titleMedium, color = c.ink)
+                        Text(t("Ví dụ: Quỹ dự phòng, Vé máy bay về Việt Nam…"), style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
                         Spacer(Modifier.height(10.dp))
-                        Button(onClick = { adding = true }, colors = ButtonDefaults.buttonColors(containerColor = c.emeraldDeep)) { Text("Tạo mục tiêu") }
+                        Button(onClick = { adding = true }, colors = ButtonDefaults.buttonColors(containerColor = c.emeraldDeep)) { Text(t("Tạo mục tiêu")) }
                     }
                 }
             }
@@ -253,9 +254,9 @@ fun GoalsScreen(repo: Repository, onBack: () -> Unit) {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(g.name, style = MaterialTheme.typography.titleMedium, color = c.ink)
-                            g.deadline?.let { Text("Hạn ${date(it)}", style = MaterialTheme.typography.bodySmall, color = c.inkMuted) }
+                            g.deadline?.let { Text(t("Hạn {0}", date(it)), style = MaterialTheme.typography.bodySmall, color = c.inkMuted) }
                         }
-                        IconButton(onClick = { deleting = g }) { Icon(Icons.Default.Delete, "Xoá", tint = c.inkMuted) }
+                        IconButton(onClick = { deleting = g }) { Icon(Icons.Default.Delete, t("Xoá"), tint = c.inkMuted) }
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(
@@ -267,7 +268,7 @@ fun GoalsScreen(repo: Repository, onBack: () -> Unit) {
                         Box(Modifier.fillMaxWidth(g.progress).fillMaxHeight().clip(CircleShape).background(c.gold))
                     }
                     Text(
-                        if (g.reached) "Đã đạt mục tiêu!" else "${(g.progress * 100).toInt()}% · còn ${money(g.target - g.saved)}",
+                        if (g.reached) t("Đã đạt mục tiêu!") else t("{0}% · còn {1}", (g.progress * 100).toInt(), money(g.target - g.saved)),
                         style = MaterialTheme.typography.bodySmall, color = c.inkMuted, modifier = Modifier.padding(top = 6.dp),
                     )
                     Spacer(Modifier.height(10.dp))
@@ -275,7 +276,7 @@ fun GoalsScreen(repo: Repository, onBack: () -> Unit) {
                         onClick = { contributeTo = g },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = c.emeraldDeep),
-                    ) { Text("Góp thêm") }
+                    ) { Text(t("Góp thêm")) }
                 }
             }
         }
@@ -286,11 +287,11 @@ fun GoalsScreen(repo: Repository, onBack: () -> Unit) {
         var target by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { adding = false },
-            title = { Text("Mục tiêu mới") },
+            title = { Text(t("Mục tiêu mới")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(name, { name = it }, label = { Text("Tên mục tiêu") }, singleLine = true)
-                    AmountField(target, { target = it }, "Số tiền cần")
+                    OutlinedTextField(name, { name = it }, label = { Text(t("Tên mục tiêu")) }, singleLine = true)
+                    AmountField(target, { target = it }, t("Số tiền cần"))
                 }
             },
             confirmButton = {
@@ -303,17 +304,17 @@ fun GoalsScreen(repo: Repository, onBack: () -> Unit) {
                             DataEvents.bump(); reload++
                         }
                     }
-                }) { Text("Tạo") }
+                }) { Text(t("Tạo")) }
             },
-            dismissButton = { TextButton(onClick = { adding = false }) { Text("Hủy") } },
+            dismissButton = { TextButton(onClick = { adding = false }) { Text(t("Hủy")) } },
         )
     }
     contributeTo?.let { g ->
         var amount by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { contributeTo = null },
-            title = { Text("Góp vào \"${g.name}\"") },
-            text = { AmountField(amount, { amount = it }, "Số tiền") },
+            title = { Text(t("Góp vào \"{0}\"", g.name)) },
+            text = { AmountField(amount, { amount = it }, t("Số tiền")) },
             confirmButton = {
                 TextButton(onClick = {
                     val v = amountToMinor(amount) ?: 0
@@ -323,29 +324,29 @@ fun GoalsScreen(repo: Repository, onBack: () -> Unit) {
                             repo.contribute(g.id, v)
                             val after = g.saved + v
                             Praise.show(
-                                if (g.saved < g.target / 2 && after >= g.target / 2) "Mục tiêu \"${g.name}\" đã đạt 50%!"
-                                else "Những bước nhỏ tạo nên tiến bộ lớn.",
+                                if (g.saved < g.target / 2 && after >= g.target / 2) t("Mục tiêu \"{0}\" đã đạt 50%!", g.name)
+                                else t("Những bước nhỏ tạo nên tiến bộ lớn."),
                                 Mood.PROUD,
                             )
                             DataEvents.bump(); reload++
                         }
                     }
-                }) { Text("Góp") }
+                }) { Text(t("Góp")) }
             },
-            dismissButton = { TextButton(onClick = { contributeTo = null }) { Text("Hủy") } },
+            dismissButton = { TextButton(onClick = { contributeTo = null }) { Text(t("Hủy")) } },
         )
     }
     deleting?.let { g ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Xoá mục tiêu \"${g.name}\"?") },
-            text = { Text("Lịch sử góp của mục tiêu này sẽ bị xoá. Thu chi không bị ảnh hưởng.") },
+            title = { Text(t("Xoá mục tiêu \"{0}\"?", g.name)) },
+            text = { Text(t("Lịch sử góp của mục tiêu này sẽ bị xoá. Thu chi không bị ảnh hưởng.")) },
             confirmButton = {
                 TextButton(onClick = { deleting = null; scope.launch { repo.deleteGoal(g.id); DataEvents.bump(); reload++ } }) {
-                    Text("Xoá", color = c.expense)
+                    Text(t("Xoá"), color = c.expense)
                 }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Hủy") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(t("Hủy")) } },
         )
     }
 }

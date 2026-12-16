@@ -1,5 +1,6 @@
 package com.chitieu.app.ui
 
+import com.chitieu.app.t
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.widget.Toast
@@ -152,7 +153,7 @@ fun EditScreen(
                 newImages += path
                 imagePath = path
             } catch (e: Exception) {
-                Toast.makeText(context, "Không đọc được ảnh: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, t("Không đọc được ảnh: {0}", e.message), Toast.LENGTH_LONG).show()
             } finally {
                 importing = false
             }
@@ -190,7 +191,7 @@ fun EditScreen(
                 )
             )
             pendingId?.let { repo.resolvePending(it) }
-            if (original == null) Praise.show("Tuyệt vời! Bạn đang làm chủ tiền của mình.", Mood.HAPPY)
+            if (original == null) Praise.show(t("Tuyệt vời! Bạn đang làm chủ tiền của mình."), Mood.HAPPY)
             // Dọn ảnh không còn dùng
             val keep = if (income) null else imagePath
             original?.imagePath?.takeIf { it != keep }?.let { File(it).delete() }
@@ -207,22 +208,22 @@ fun EditScreen(
                 title = {
                     Text(
                         when {
-                            txId != null -> "Sửa giao dịch"
-                            pendingId != null -> "Xác nhận giao dịch"
-                            income -> "Thêm khoản thu"
-                            else -> "Thêm khoản chi"
+                            txId != null -> t("Sửa giao dịch")
+                            pendingId != null -> t("Xác nhận giao dịch")
+                            income -> t("Thêm khoản thu")
+                            else -> t("Thêm khoản chi")
                         }
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = ::cancel) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("Quay lại"))
                     }
                 },
                 actions = {
                     if (txId != null) {
                         IconButton(onClick = { confirmDelete = true }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Xoá")
+                            Icon(Icons.Default.Delete, contentDescription = t("Xoá"))
                         }
                     }
                 },
@@ -244,7 +245,7 @@ fun EditScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            PillToggle(listOf("Thu", "Chi"), if (income) 0 else 1, { type = if (it == 0) TxType.INCOME else TxType.EXPENSE })
+            PillToggle(listOf(t("Thu"), t("Chi")), if (income) 0 else 1, { type = if (it == 0) TxType.INCOME else TxType.EXPENSE })
             PremiumCard(Modifier.fillMaxWidth(), padding = 16.dp) {
             OutlinedTextField(
                 value = amount,
@@ -252,9 +253,9 @@ fun EditScreen(
                     amount = cleanAmountInput(v, currency)
                     amountError = false
                 },
-                label = { Text("Số tiền (${currency.symbol})") },
+                label = { Text(t("Số tiền ({0})", currency.symbol)) },
                 isError = amountError,
-                supportingText = if (amountError) ({ Text("Nhập số tiền lớn hơn 0") }) else null,
+                supportingText = if (amountError) ({ Text(t("Nhập số tiền lớn hơn 0")) }) else null,
                 singleLine = true,
                 textStyle = MoneyStyle.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold, color = accent),
                 shape = RoundedCornerShape(16.dp),
@@ -268,8 +269,8 @@ fun EditScreen(
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
-                label = { Text(if (income) "Lý do nhận tiền" else "Nội dung chi tiêu") },
-                placeholder = { Text(if (income) "VD: Lương tháng 12, thưởng..." else "VD: Ăn trưa, đổ xăng...") },
+                label = { Text(if (income) t("Lý do nhận tiền") else t("Nội dung chi tiêu")) },
+                placeholder = { Text(if (income) t("VD: Lương tháng 12, thưởng...") else t("VD: Ăn trưa, đổ xăng...")) },
                 minLines = 2,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -289,7 +290,7 @@ fun EditScreen(
             }
 
             if (!income) {
-                Text("Ảnh hóa đơn", style = MaterialTheme.typography.titleMedium, color = Wimm.colors.ink)
+                Text(t("Ảnh hóa đơn"), style = MaterialTheme.typography.titleMedium, color = Wimm.colors.ink)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = {
@@ -300,14 +301,14 @@ fun EditScreen(
                     ) {
                         Icon(Icons.Default.PhotoLibrary, null)
                         Spacer(Modifier.width(6.dp))
-                        Text("Thư viện")
+                        Text(t("Thư viện"))
                     }
                     OutlinedButton(
                         onClick = {
                             try {
                                 takePicture.launch(cameraUri)
                             } catch (e: ActivityNotFoundException) {
-                                Toast.makeText(context, "Không tìm thấy ứng dụng camera", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, t("Không tìm thấy ứng dụng camera"), Toast.LENGTH_LONG).show()
                             }
                         },
                         modifier = Modifier.weight(1f),
@@ -315,7 +316,7 @@ fun EditScreen(
                     ) {
                         Icon(Icons.Default.PhotoCamera, null)
                         Spacer(Modifier.width(6.dp))
-                        Text("Chụp bill")
+                        Text(t("Chụp bill"))
                     }
                 }
                 if (importing) {
@@ -343,7 +344,7 @@ fun EditScreen(
                                 contentColor = Color.White,
                             ),
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = "Bỏ ảnh")
+                            Icon(Icons.Default.Close, contentDescription = t("Bỏ ảnh"))
                         }
                     }
                 }
@@ -357,7 +358,7 @@ fun EditScreen(
                 shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = if (income) Wimm.colors.emeraldDeep else Wimm.colors.expense),
             ) {
-                Text("Lưu")
+                Text(t("Lưu"))
             }
         }
     }
@@ -370,9 +371,9 @@ fun EditScreen(
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { createdAt = withDate(createdAt, it) }
                     showDate = false
-                }) { Text("Chọn") }
+                }) { Text(t("Chọn")) }
             },
-            dismissButton = { TextButton(onClick = { showDate = false }) { Text("Hủy") } },
+            dismissButton = { TextButton(onClick = { showDate = false }) { Text(t("Hủy")) } },
         ) {
             DatePicker(state)
         }
@@ -396,9 +397,9 @@ fun EditScreen(
                         set(Calendar.SECOND, 0)
                     }.timeInMillis
                     showTime = false
-                }) { Text("Chọn") }
+                }) { Text(t("Chọn")) }
             },
-            dismissButton = { TextButton(onClick = { showTime = false }) { Text("Hủy") } },
+            dismissButton = { TextButton(onClick = { showTime = false }) { Text(t("Hủy")) } },
             text = { TimePicker(state) },
         )
     }
@@ -406,8 +407,8 @@ fun EditScreen(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Xoá giao dịch?") },
-            text = { Text("Giao dịch và ảnh đính kèm sẽ bị xoá vĩnh viễn.") },
+            title = { Text(t("Xoá giao dịch?")) },
+            text = { Text(t("Giao dịch và ảnh đính kèm sẽ bị xoá vĩnh viễn.")) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
@@ -416,9 +417,9 @@ fun EditScreen(
                         newImages.forEach { File(it).delete() }
                         onDone()
                     }
-                }) { Text("Xoá", color = ExpenseColor) }
+                }) { Text(t("Xoá"), color = ExpenseColor) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Hủy") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(t("Hủy")) } },
         )
     }
 }

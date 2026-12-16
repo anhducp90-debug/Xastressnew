@@ -1,5 +1,6 @@
 package com.chitieu.app.ui
 
+import com.chitieu.app.t
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -14,6 +15,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.chitieu.app.I18n
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableLongStateOf
@@ -85,6 +90,18 @@ private val BANK_HINTS = listOf(
     // Nga
     "sber", "tinkoff", "tbank", "vtb", "alfabank", "raiffeisen", "gazprombank", "gpb", "otkritie",
     "pochtabank", "sovcombank", "rosbank", "mtsbank", "ozon", "yoomoney", "qiwi",
+    // Quốc tế
+    "chase", "wellsfargo", "bankofamerica", "bofa", "citi", "capitalone", "usbank", "pnc", "discover", "amex",
+    "americanexpress", "venmo", "zelle", "cashapp", "squareup", "barclays", "hsbc", "lloyds", "natwest", "monzo",
+    "starling", "revolut", "wise", "transferwise", "n26", "santander", "bbva", "caixa", "ing", "commerzbank",
+    "sparkasse", "dkb", "postbank", "bnpparibas", "societegenerale", "creditagricole", "unicredit", "intesa",
+    "pkobp", "mbank", "ziraat", "garanti", "akbank", "isbank", "yapikredi", "privat24", "monobank", "kaspi",
+    "halyk", "nubank", "itau", "bradesco", "inter", "mercadopago", "bancolombia", "paytm", "phonepe", "gpay",
+    "google.android.apps.nbu", "sbi", "hdfc", "icici", "axis", "kotak", "dbs", "posb", "ocbc", "uob", "maybank",
+    "cimb", "bca", "mandiri", "bri", "bni", "gojek", "ovo", "dana", "gcash", "paymaya", "kbank", "scb",
+    "krungthai", "bangkokbank", "truemoney", "alipay", "eg.android.alipay", "tencent.mm", "kakaobank", "toss",
+    "shinhan", "kbstar", "wooribank", "rakuten", "paypay", "mufg", "smbc", "mizuho", "commbank", "anz", "westpac",
+    "nab", "rbc", "td", "scotiabank", "bmo", "cibc", "emirates", "adcb", "fab", "absa", "fnb", "standardbank", "mpesa",
 )
 
 private enum class PinFlow { NONE, SETUP, DISABLE, CHANGE_VERIFY }
@@ -108,6 +125,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
     var query by remember { mutableStateOf("") }
     var testText by remember { mutableStateOf("") }
     var pinFlow by remember { mutableStateOf(PinFlow.NONE) }
+    var showCurrencies by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val repo = remember { Repository.get(context) }
     var busy by remember { mutableStateOf(false) }
@@ -119,7 +137,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
     fun runTask(block: suspend () -> String) {
         busy = true
         scope.launch {
-            message = try { block() } catch (e: Exception) { "Lỗi: ${e.message}" }
+            message = try { block() } catch (e: Exception) { t("Lỗi: {0}", e.message) }
             busy = false
         }
     }
@@ -127,7 +145,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
         if (uri != null) runTask {
             val info = Backup.export(context, repo, uri)
             lastBackup = info.createdAt
-            "Đã sao lưu ${info.transactions} giao dịch, ${info.periods} kỳ, ${info.images} ảnh."
+            t("Đã sao lưu {0} giao dịch, {1} kỳ, {2} ảnh.", info.transactions, info.periods, info.images)
         }
     }
     val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -168,9 +186,9 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
             containerColor = Wimm.colors.ivory,
             topBar = {
                 TopAppBar(
-                    title = { Text("Cài đặt", style = MaterialTheme.typography.headlineMedium) },
+                    title = { Text(t("Cài đặt"), style = MaterialTheme.typography.headlineMedium) },
                     navigationIcon = {
-                        if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại") }
+                        if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Quay lại")) }
                     },
                     colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = Wimm.colors.ivory),
                 )
@@ -178,11 +196,11 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
         ) { padding ->
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp)) {
                 // ---------- Bảo mật ----------
-                item { SectionTitle("Bảo mật") }
+                item { SectionTitle(t("Bảo mật")) }
                 item {
                     SwitchRow(
-                        title = "Khoá app bằng mã PIN",
-                        subtitle = "Hỏi mã PIN khi mở app hoặc quay lại sau 30 giây",
+                        title = t("Khoá app bằng mã PIN"),
+                        subtitle = t("Hỏi mã PIN khi mở app hoặc quay lại sau 30 giây"),
                         checked = AppSettings.pinEnabled,
                         onChange = { on -> pinFlow = if (on) PinFlow.SETUP else PinFlow.DISABLE },
                     )
@@ -190,13 +208,13 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                 if (AppSettings.pinEnabled) {
                     item {
                         Text(
-                            "Đổi mã PIN",
+                            t("Đổi mã PIN"),
                             Modifier.fillMaxWidth().clickable { pinFlow = PinFlow.CHANGE_VERIFY }.padding(16.dp),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }
                     item {
-                        Hint("Lưu ý: nếu quên mã PIN, chỉ có thể xoá dữ liệu của app (mất toàn bộ thu chi) để mở lại.")
+                        Hint(t("Lưu ý: nếu quên mã PIN, chỉ có thể xoá dữ liệu của app (mất toàn bộ thu chi) để mở lại."))
                     }
                 }
 
@@ -205,8 +223,8 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                 item { SectionTitle("WIMM LIFE") }
                 item {
                     SwitchRow(
-                        title = "Bật WIMM LIFE",
-                        subtitle = "Nuôi Wimmi bằng thói quen tài chính tốt. Tắt đi thì mọi chức năng tài chính vẫn giữ nguyên.",
+                        title = t("Bật WIMM LIFE"),
+                        subtitle = t("Nuôi Wimmi bằng thói quen tài chính tốt. Tắt đi thì mọi chức năng tài chính vẫn giữ nguyên."),
                         checked = AppSettings.lifeEnabled,
                         onChange = { AppSettings.updateLifeEnabled(it) },
                     )
@@ -214,15 +232,15 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                 if (AppSettings.lifeEnabled) {
                     item {
                         SwitchRow(
-                            title = "Thông báo của Wimmi",
-                            subtitle = "Tối đa 1 lần/ngày khi có phần thưởng chờ nhận. Không nhắc nhở gây áp lực.",
+                            title = t("Thông báo của Wimmi"),
+                            subtitle = t("Tối đa 1 lần/ngày khi có phần thưởng chờ nhận. Không nhắc nhở gây áp lực."),
                             checked = AppSettings.gameNotifications,
                             onChange = { AppSettings.updateGameNotifications(it) },
                         )
                     }
                     item {
                         Text(
-                            "Xoá dữ liệu game",
+                            t("Xoá dữ liệu game"),
                             color = Wimm.colors.expense,
                             modifier = Modifier.fillMaxWidth().clickable { confirmResetGame = true }.padding(16.dp),
                         )
@@ -230,18 +248,18 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                 }
                 item {
                     Hint(
-                        "WIMM LIFE dùng các sự kiện: bạn tự tạo giao dịch, xem Tổng kết hoặc Ngân sách ít nhất 5 giây, góp vào mục tiêu tiết kiệm. " +
-                            "Game không lưu số tiền, không có bảng xếp hạng. XP và Gem không phải tiền thật, không mua được bằng tiền thật."
+                        t("WIMM LIFE dùng các sự kiện: bạn tự tạo giao dịch, xem Tổng kết hoặc Ngân sách ít nhất 5 giây, góp vào mục tiêu tiết kiệm. ") +
+                            t("Game không lưu số tiền, không có bảng xếp hạng. XP và Gem không phải tiền thật, không mua được bằng tiền thật.")
                     )
                 }
                 }
 
                 // ---------- Thông báo ----------
-                item { SectionTitle("Tổng kết & nhắc nợ") }
+                item { SectionTitle(t("Tổng kết & nhắc nợ")) }
                 item {
                     SwitchRow(
-                        title = "Tự động gửi tổng kết",
-                        subtitle = "20:00 Chủ nhật (tuần), ngày cuối tháng (tháng) và nhắc khoản nợ đến hạn",
+                        title = t("Tự động gửi tổng kết"),
+                        subtitle = t("20:00 Chủ nhật (tuần), ngày cuối tháng (tháng) và nhắc khoản nợ đến hạn"),
                         checked = AppSettings.autoReport && notifAllowed,
                         onChange = { on ->
                             AppSettings.updateAutoReport(on)
@@ -253,11 +271,11 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                 }
 
                 // ---------- Sao lưu ----------
-                item { SectionTitle("Sao lưu & khôi phục") }
+                item { SectionTitle(t("Sao lưu & khôi phục")) }
                 item {
                     Column(Modifier.padding(horizontal = 16.dp)) {
                         Text(
-                            if (lastBackup > 0) "Lần sao lưu gần nhất: ${dateTime(lastBackup)}" else "Chưa sao lưu lần nào",
+                            if (lastBackup > 0) t("Lần sao lưu gần nhất: {0}", dateTime(lastBackup)) else t("Chưa sao lưu lần nào"),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Spacer(Modifier.height(8.dp))
@@ -273,7 +291,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                             ) {
                                 Icon(Icons.Default.Backup, null)
                                 Spacer(Modifier.width(6.dp))
-                                Text("Sao lưu")
+                                Text(t("Sao lưu"))
                             }
                             OutlinedButton(
                                 onClick = {
@@ -286,37 +304,58 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                             ) {
                                 Icon(Icons.Default.Restore, null)
                                 Spacer(Modifier.width(6.dp))
-                                Text("Khôi phục")
+                                Text(t("Khôi phục"))
                             }
                         }
                     }
                 }
                 item {
                     Hint(
-                        "Bản sao lưu là 1 file .zip chứa giao dịch, các kỳ, ảnh hóa đơn và cài đặt (không gồm mã PIN). " +
-                            "Lưu vào Google Drive, Telegram, máy tính… để không mất dữ liệu khi đổi máy. " +
-                            "File không được mã hoá, hãy cất giữ cẩn thận."
+                        t("Bản sao lưu là 1 file .zip chứa giao dịch, các kỳ, ảnh hóa đơn và cài đặt (không gồm mã PIN). ") +
+                            t("Lưu vào Google Drive, Telegram, máy tính… để không mất dữ liệu khi đổi máy. ") +
+                            t("File không được mã hoá, hãy cất giữ cẩn thận.")
                     )
                 }
 
-                // ---------- Tiền tệ ----------
-                item { SectionTitle("Đơn vị tiền tệ") }
-                items(CURRENCIES, key = { it.code }) { c ->
+                // ---------- Ngôn ngữ ----------
+                item { SectionTitle(t("Ngôn ngữ")) }
+                val langOptions = listOf("system" to t("Theo điện thoại ({0})", I18n.LANGUAGES[I18n.systemLanguage()] ?: "")) +
+                    I18n.LANGUAGES.entries.map { it.key to it.value }
+                items(langOptions, key = { "lang_" + it.first }) { (code, label) ->
+                    val pick = {
+                        if (AppSettings.language != code) {
+                            AppSettings.updateLanguage(context, code)
+                            (context as? android.app.Activity)?.recreate()
+                        }
+                    }
                     Row(
-                        Modifier.fillMaxWidth().clickable { AppSettings.updateCurrency(c) }.padding(horizontal = 8.dp),
+                        Modifier.fillMaxWidth().clickable(onClick = pick).padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = AppSettings.currency.code == c.code, onClick = { AppSettings.updateCurrency(c) })
-                        Text("${c.name} (${c.code})", Modifier.weight(1f))
-                        Text(money(1_234_567_89, c), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.width(8.dp))
+                        RadioButton(selected = AppSettings.language == code, onClick = pick)
+                        Text(label, Modifier.weight(1f))
                     }
                 }
-                item { Hint("Đổi đơn vị chỉ đổi cách hiển thị, không quy đổi theo tỷ giá.") }
+
+                // ---------- Tiền tệ ----------
+                item { SectionTitle(t("Đơn vị tiền tệ")) }
+                item {
+                    val cur = AppSettings.currency
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable { showCurrencies = true }) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("${cur.name} (${cur.code})", style = MaterialTheme.typography.titleSmall)
+                                Text(money(1_234_567_89, cur), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(t("Đổi"), color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+                item { Hint(t("Đổi đơn vị chỉ đổi cách hiển thị, không quy đổi theo tỷ giá.")) }
 
                 // ---------- Đọc thông báo ----------
                 if (com.chitieu.app.BuildConfig.NOTIFICATION_READER) {
-                item { SectionTitle("Tự nhận diện thu/chi từ thông báo") }
+                item { SectionTitle(t("Tự nhận diện thu/chi từ thông báo")) }
                 item {
                     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                         Column(Modifier.padding(16.dp)) {
@@ -328,14 +367,14 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    if (listenerOn) "Đã cấp quyền đọc thông báo" else "Chưa cấp quyền đọc thông báo",
+                                    if (listenerOn) t("Đã cấp quyền đọc thông báo") else t("Chưa cấp quyền đọc thông báo"),
                                     fontWeight = FontWeight.SemiBold,
                                 )
                             }
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                "WIMM chỉ đọc thông báo của các app bạn tick bên dưới (ngân hàng, ví, tin nhắn SMS). " +
-                                    "App không có quyền Internet nên nội dung không rời khỏi máy.",
+                                t("WIMM chỉ đọc thông báo của các app bạn tick bên dưới (ngân hàng, ví, tin nhắn SMS). ") +
+                                    t("App không có quyền Internet nên nội dung không rời khỏi máy."),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             Spacer(Modifier.height(12.dp))
@@ -350,12 +389,12 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                                     open(*listOfNotNull(detail, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)).toTypedArray())
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                            ) { Text(if (listenerOn) "Mở cài đặt quyền" else "Cấp quyền đọc thông báo") }
+                            ) { Text(if (listenerOn) t("Mở cài đặt quyền") else t("Cấp quyền đọc thông báo")) }
                             if (!listenerOn && Build.VERSION.SDK_INT >= 33) {
                                 Spacer(Modifier.height(8.dp))
                                 Text(
-                                    "Nếu Android báo \"Chế độ cài đặt bị hạn chế\": vào Thông tin ứng dụng → menu ⋮ " +
-                                        "góc trên → \"Cho phép chế độ cài đặt bị hạn chế\", rồi bấm lại nút trên.",
+                                    t("Nếu Android báo \"Chế độ cài đặt bị hạn chế\": vào Thông tin ứng dụng → menu ⋮ ") +
+                                        t("góc trên → \"Cho phép chế độ cài đặt bị hạn chế\", rồi bấm lại nút trên."),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                                 OutlinedButton(
@@ -366,39 +405,39 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                                         )
                                     },
                                     modifier = Modifier.fillMaxWidth(),
-                                ) { Text("Mở thông tin ứng dụng") }
+                                ) { Text(t("Mở thông tin ứng dụng")) }
                             }
                         }
                     }
                 }
                 item {
                     SwitchRow(
-                        title = "Tự động thêm, không cần xác nhận",
-                        subtitle = "Tắt: giao dịch nhận diện được sẽ chờ bạn xác nhận trên màn hình chính",
+                        title = t("Tự động thêm, không cần xác nhận"),
+                        subtitle = t("Tắt: giao dịch nhận diện được sẽ chờ bạn xác nhận trên màn hình chính"),
                         checked = AppSettings.autoAdd,
                         onChange = { AppSettings.updateAutoAdd(it) },
                     )
                 }
                 item {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Text("Thử nhận diện", fontWeight = FontWeight.SemiBold)
+                        Text(t("Thử nhận diện"), fontWeight = FontWeight.SemiBold)
                         Text(
-                            "Dán nội dung một thông báo ngân hàng để xem WIMM hiểu thế nào.",
+                            t("Dán nội dung một thông báo ngân hàng để xem WIMM hiểu thế nào."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         OutlinedTextField(
                             value = testText,
                             onValueChange = { testText = it },
-                            placeholder = { Text("VD: TK 0123 +500,000VND lúc 10:20. SD: 2,000,000VND. ND: luong") },
+                            placeholder = { Text(t("VD: TK 0123 +500,000VND lúc 10:20. SD: 2,000,000VND. ND: luong")) },
                             modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                             minLines = 2,
                         )
                         if (testText.isNotBlank()) {
                             val r = NotificationParser.parse("", testText)
                             Text(
-                                if (r == null) "Không nhận diện được giao dịch"
-                                else (if (r.type == TxType.INCOME) "Thu " else "Chi ") + money(r.amount) + " · " + r.note,
+                                if (r == null) t("Không nhận diện được giao dịch")
+                                else (if (r.type == TxType.INCOME) t("Thu {0}", money(r.amount)) else t("Chi {0}", money(r.amount))) + " · " + r.note,
                                 color = when (r?.type) {
                                     TxType.INCOME -> IncomeColor
                                     TxType.EXPENSE -> ExpenseColor
@@ -413,14 +452,14 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                 item {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Text(
-                            "Ứng dụng được theo dõi (${AppSettings.monitoredApps.size})",
+                            t("Ứng dụng được theo dõi ({0})", AppSettings.monitoredApps.size),
                             fontWeight = FontWeight.SemiBold,
                         )
                         OutlinedTextField(
                             value = query,
                             onValueChange = { query = it },
                             leadingIcon = { Icon(Icons.Default.Search, null) },
-                            placeholder = { Text("Tìm ứng dụng") },
+                            placeholder = { Text(t("Tìm ứng dụng")) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                         )
@@ -428,7 +467,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                 }
                 val list = apps
                 if (list == null) {
-                    item { Hint("Đang tải danh sách ứng dụng…") }
+                    item { Hint(t("Đang tải danh sách ứng dụng…")) }
                 } else {
                     val shown = list.filter {
                         query.isBlank() || it.label.contains(query, true) || it.pkg.contains(query, true)
@@ -453,7 +492,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                             }
                             if (a.suggested) {
                                 Text(
-                                    "Gợi ý",
+                                    t("Gợi ý"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.padding(end = 12.dp),
@@ -463,14 +502,14 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                     }
                 }
                 } else {
-                    item { SectionTitle("Tự nhận diện thu/chi từ thông báo") }
+                    item { SectionTitle(t("Tự nhận diện thu/chi từ thông báo")) }
                     item {
                         Hint(
-                            "Bản Lite không tự đọc thông báo (để Google Play Protect không chặn khi cài). " +
-                                "Thay vào đó, bạn có thể đưa tin nhắn ngân hàng vào WIMM theo 2 cách:\n" +
-                                "• Trong app Tin nhắn, nhấn giữ tin nhắn của 900 / ngân hàng → Chia sẻ → WIMM.\n" +
-                                "• Sao chép nội dung tin nhắn hoặc thông báo, rồi bấm nút dưới đây.\n" +
-                                "Giao dịch nhận diện được sẽ hiện ở Trang chủ để bạn xác nhận."
+                            t("Bản Lite không tự đọc thông báo (để Google Play Protect không chặn khi cài). ") +
+                                t("Thay vào đó, bạn có thể đưa tin nhắn ngân hàng vào WIMM theo 2 cách:\n") +
+                                t("• Trong app Tin nhắn, nhấn giữ tin nhắn của 900 / ngân hàng → Chia sẻ → WIMM.\n") +
+                                t("• Sao chép nội dung tin nhắn hoặc thông báo, rồi bấm nút dưới đây.\n") +
+                                t("Giao dịch nhận diện được sẽ hiện ở Trang chủ để bạn xác nhận.")
                         )
                     }
                     item {
@@ -478,10 +517,10 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                         Button(
                             onClick = {
                                 val text = clipboard.getText()?.text.orEmpty()
-                                scope.launch { message = com.chitieu.app.notify.TextImport.import(context, text, "Dán") }
+                                scope.launch { message = com.chitieu.app.notify.TextImport.import(context, text, t("Dán")) }
                             },
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        ) { Text("Dán tin nhắn ngân hàng đã sao chép") }
+                        ) { Text(t("Dán tin nhắn ngân hàng đã sao chép")) }
                     }
                 }
                 item { Spacer(Modifier.height(32.dp)) }
@@ -498,12 +537,12 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
         restoreCandidate?.let { (uri, info) ->
             AlertDialog(
                 onDismissRequest = { restoreCandidate = null },
-                title = { Text("Khôi phục dữ liệu?") },
+                title = { Text(t("Khôi phục dữ liệu?")) },
                 text = {
                     Text(
-                        "Bản sao lưu lúc ${dateTime(info.createdAt)}: ${info.transactions} giao dịch, " +
-                            "${info.periods} kỳ, ${info.images} ảnh.\n\n" +
-                            "Toàn bộ dữ liệu hiện tại trên máy sẽ bị THAY THẾ. Nên sao lưu dữ liệu hiện tại trước nếu cần."
+                        t("Bản sao lưu lúc {0}: {1} giao dịch, ", dateTime(info.createdAt), info.transactions) +
+                            t("{0} kỳ, {1} ảnh.\n\n", info.periods, info.images) +
+                            t("Toàn bộ dữ liệu hiện tại trên máy sẽ bị THAY THẾ. Nên sao lưu dữ liệu hiện tại trước nếu cần.")
                     )
                 },
                 confirmButton = {
@@ -511,11 +550,39 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                         restoreCandidate = null
                         runTask {
                             val r = Backup.restore(context, repo, uri)
-                            "Đã khôi phục ${r.transactions} giao dịch, ${r.periods} kỳ, ${r.images} ảnh."
+                            t("Đã khôi phục {0} giao dịch, {1} kỳ, {2} ảnh.", r.transactions, r.periods, r.images)
                         }
-                    }) { Text("Khôi phục", color = ExpenseColor) }
+                    }) { Text(t("Khôi phục"), color = ExpenseColor) }
                 },
-                dismissButton = { TextButton(onClick = { restoreCandidate = null }) { Text("Hủy") } },
+                dismissButton = { TextButton(onClick = { restoreCandidate = null }) { Text(t("Hủy")) } },
+            )
+        }
+
+        if (showCurrencies) {
+            var cq by remember { mutableStateOf("") }
+            val list = CURRENCIES.filter { cq.isBlank() || it.code.contains(cq, true) || it.name.contains(cq, true) || it.symbol.contains(cq, true) }
+            AlertDialog(
+                onDismissRequest = { showCurrencies = false },
+                title = { Text(t("Đơn vị tiền tệ")) },
+                text = {
+                    Column {
+                        OutlinedTextField(cq, { cq = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text(t("Tìm: USD, euro, рубль…")) })
+                        Spacer(Modifier.height(8.dp))
+                        Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                            list.forEach { c ->
+                                val pick = { AppSettings.updateCurrency(c); showCurrencies = false }
+                                Row(Modifier.fillMaxWidth().clickable(onClick = pick), verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(selected = AppSettings.currency.code == c.code, onClick = pick)
+                                    Column(Modifier.weight(1f)) {
+                                        Text("${c.name} (${c.code})", style = MaterialTheme.typography.bodyMedium)
+                                        Text(money(1_234_567_89, c), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showCurrencies = false }) { Text(t("Đóng")) } },
             )
         }
 
@@ -530,15 +597,15 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
         if (confirmResetGame) {
             AlertDialog(
                 onDismissRequest = { confirmResetGame = false },
-                title = { Text("Xoá dữ liệu game?") },
-                text = { Text("Wimmi, cấp độ, XP, Gem, nhiệm vụ và phòng sẽ bị xoá. Giao dịch, ngân sách, mục tiêu và sổ nợ giữ nguyên.") },
+                title = { Text(t("Xoá dữ liệu game?")) },
+                text = { Text(t("Wimmi, cấp độ, XP, Gem, nhiệm vụ và phòng sẽ bị xoá. Giao dịch, ngân sách, mục tiêu và sổ nợ giữ nguyên.")) },
                 confirmButton = {
                     TextButton(onClick = {
                         confirmResetGame = false
-                        scope.launch { repo.resetGame(); com.chitieu.app.data.DataEvents.bump(); message = "Đã xoá dữ liệu game." }
-                    }) { Text("Xoá", color = Wimm.colors.expense) }
+                        scope.launch { repo.resetGame(); com.chitieu.app.data.DataEvents.bump(); message = t("Đã xoá dữ liệu game.") }
+                    }) { Text(t("Xoá"), color = Wimm.colors.expense) }
                 },
-                dismissButton = { TextButton(onClick = { confirmResetGame = false }) { Text("Hủy") } },
+                dismissButton = { TextButton(onClick = { confirmResetGame = false }) { Text(t("Hủy")) } },
             )
         }
 
@@ -551,14 +618,14 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
                     onCancel = { pinFlow = PinFlow.NONE },
                 )
                 PinFlow.DISABLE -> VerifyPin(
-                    title = "Tắt khoá PIN",
-                    subtitle = "Nhập mã PIN hiện tại",
+                    title = t("Tắt khoá PIN"),
+                    subtitle = t("Nhập mã PIN hiện tại"),
                     onSuccess = { AppSettings.setPin(null); pinFlow = PinFlow.NONE },
                     onCancel = { pinFlow = PinFlow.NONE },
                 )
                 PinFlow.CHANGE_VERIFY -> VerifyPin(
-                    title = "Đổi mã PIN",
-                    subtitle = "Nhập mã PIN hiện tại",
+                    title = t("Đổi mã PIN"),
+                    subtitle = t("Nhập mã PIN hiện tại"),
                     onSuccess = { pinFlow = PinFlow.SETUP },
                     onCancel = { pinFlow = PinFlow.NONE },
                 )

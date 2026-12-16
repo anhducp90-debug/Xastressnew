@@ -1,5 +1,6 @@
 package com.chitieu.app.ui
 
+import com.chitieu.app.t
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -92,8 +93,8 @@ fun ReportScreen(repo: Repository, initialKind: ReportKind = ReportKind.WEEK) {
     ) {
         item {
             Column(Modifier.statusBarsPadding().padding(top = 16.dp)) {
-                Text("Tiền đi đâu mất rồi?", style = MaterialTheme.typography.headlineMedium, color = c.ink)
-                Text("Where did my money go · Tổng kết tự động", style = MaterialTheme.typography.bodyMedium, color = c.inkMuted)
+                Text(t("Tiền đi đâu mất rồi?"), style = MaterialTheme.typography.headlineMedium, color = c.ink)
+                Text(t("Where did my money go · Tổng kết tự động"), style = MaterialTheme.typography.bodyMedium, color = c.inkMuted)
                 Spacer(Modifier.height(16.dp))
                 PillToggle(
                     options = ReportKind.entries.map { it.label },
@@ -103,17 +104,17 @@ fun ReportScreen(repo: Repository, initialKind: ReportKind = ReportKind.WEEK) {
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { offset-- }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Trước", tint = c.ink)
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, t("Trước"), tint = c.ink)
                     }
                     Text(
-                        (if (offset == 0) (if (kind == ReportKind.WEEK) "Tuần này · " else "Tháng này · ") else "") + range.title(),
+                        (if (offset == 0) (if (kind == ReportKind.WEEK) t("Tuần này · ") else t("Tháng này · ")) else "") + range.title(),
                         style = MaterialTheme.typography.titleMedium,
                         color = c.ink,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = { offset++ }, enabled = offset < 0) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Sau", tint = if (offset < 0) c.ink else c.outline)
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, t("Sau"), tint = if (offset < 0) c.ink else c.outline)
                     }
                 }
             }
@@ -129,10 +130,10 @@ fun ReportScreen(repo: Repository, initialKind: ReportKind = ReportKind.WEEK) {
         // 2. Tiền đã đi đâu?
         item {
             PremiumCard(Modifier.fillMaxWidth(), padding = 18.dp) {
-                Text("Tiền đã đi đâu?", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                Text(t("Tiền đã đi đâu?"), style = MaterialTheme.typography.titleMedium, color = c.ink)
                 Spacer(Modifier.height(4.dp))
                 if (r.byCategory.isEmpty()) {
-                    Muted("Chưa có khoản chi nào trong ${kind.label.lowercase()} này.")
+                    Muted(if (kind == ReportKind.WEEK) t("Chưa có khoản chi nào trong tuần này.") else t("Chưa có khoản chi nào trong tháng này."))
                 } else {
                     val max = r.byCategory.first().amount.coerceAtLeast(1)
                     r.byCategory.forEach { ca ->
@@ -171,10 +172,10 @@ fun ReportScreen(repo: Repository, initialKind: ReportKind = ReportKind.WEEK) {
         // 3. Khoản chi lớn nhất
         item {
             PremiumCard(Modifier.fillMaxWidth(), padding = 18.dp) {
-                Text("Khoản chi lớn nhất", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                Text(t("Khoản chi lớn nhất"), style = MaterialTheme.typography.titleMedium, color = c.ink)
                 Spacer(Modifier.height(12.dp))
                 val t = r.largest
-                if (t == null) Muted("Không có khoản chi.") else {
+                if (t == null) Muted(t("Không có khoản chi.")) else {
                     val cat = categoryOf(t.type, t.note)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconBadge(cat.icon, c.expense, c.expenseSoft)
@@ -187,7 +188,7 @@ fun ReportScreen(repo: Repository, initialKind: ReportKind = ReportKind.WEEK) {
                     }
                     if (r.expense > 0) {
                         Spacer(Modifier.height(8.dp))
-                        Muted("Chiếm ${t.amount * 100 / r.expense}% tổng chi ${kind.label.lowercase()} này.")
+                        Muted(if (kind == ReportKind.WEEK) t("Chiếm {0}% tổng chi tuần này.", t.amount * 100 / r.expense) else t("Chiếm {0}% tổng chi tháng này.", t.amount * 100 / r.expense))
                     }
                 }
             }
@@ -199,13 +200,13 @@ fun ReportScreen(repo: Repository, initialKind: ReportKind = ReportKind.WEEK) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.AutoMirrored.Filled.TrendingUp, null, tint = c.expense, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Nhóm chi tiêu tăng mạnh", style = MaterialTheme.typography.titleMedium, color = c.ink)
+                    Text(t("Nhóm chi tiêu tăng mạnh"), style = MaterialTheme.typography.titleMedium, color = c.ink)
                 }
                 Spacer(Modifier.height(4.dp))
                 when {
                     r.risers.isEmpty() && r.prevExpense == 0L && r.expense > 0 ->
-                        Muted("Chưa có dữ liệu ${kind.previousLabel} để so sánh.")
-                    r.risers.isEmpty() -> Muted("Không nhóm nào tăng so với ${kind.previousLabel}. Tốt lắm!")
+                        Muted(if (kind == ReportKind.WEEK) t("Chưa có dữ liệu tuần trước để so sánh.") else t("Chưa có dữ liệu tháng trước để so sánh."))
+                    r.risers.isEmpty() -> Muted(if (kind == ReportKind.WEEK) t("Không nhóm nào tăng so với tuần trước. Tốt lắm!") else t("Không nhóm nào tăng so với tháng trước. Tốt lắm!"))
                     else -> r.risers.forEach { ca ->
                         Spacer(Modifier.height(10.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -215,8 +216,8 @@ fun ReportScreen(repo: Repository, initialKind: ReportKind = ReportKind.WEEK) {
                             Column(horizontalAlignment = Alignment.End) {
                                 Text("+" + money(ca.increase), style = MoneyStyle.copy(fontWeight = FontWeight.SemiBold), color = c.expense)
                                 Text(
-                                    percentChange(ca.amount, ca.previous)?.let { "↑ $it% so với ${kind.previousLabel}" }
-                                        ?: "mới so với ${kind.previousLabel}",
+                                    percentChange(ca.amount, ca.previous)?.let { if (kind == ReportKind.WEEK) t("↑ {0}% so với tuần trước", it) else t("↑ {0}% so với tháng trước", it) }
+                                        ?: (if (kind == ReportKind.WEEK) t("mới so với tuần trước") else t("mới so với tháng trước")),
                                     style = MaterialTheme.typography.labelSmall, color = c.inkMuted,
                                 )
                             }
@@ -245,7 +246,7 @@ private fun EarnedCard(r: Report) {
             .background(Brush.linearGradient(listOf(c.emeraldDeep, c.forest)))
             .padding(20.dp)
     ) {
-        Text("Bạn đã kiếm được", style = MaterialTheme.typography.bodyMedium, color = c.onHeroMuted)
+        Text(t("Bạn đã kiếm được"), style = MaterialTheme.typography.bodyMedium, color = c.onHeroMuted)
         Text(money(r.income), style = MoneyStyle.copy(fontSize = 32.sp, fontWeight = FontWeight.Bold), color = c.onHero)
         ChangePill(percentChange(r.income, r.prevIncome), r.range.kind, goodWhenUp = true)
         Spacer(Modifier.height(16.dp))
@@ -253,15 +254,15 @@ private fun EarnedCard(r: Report) {
         Spacer(Modifier.height(14.dp))
         Row {
             Column(Modifier.weight(1f)) {
-                Text("Đã chi", style = MaterialTheme.typography.bodySmall, color = c.onHeroMuted)
+                Text(t("Đã chi"), style = MaterialTheme.typography.bodySmall, color = c.onHeroMuted)
                 Text(money(r.expense), style = MoneyStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold), color = c.onHero)
                 ChangePill(percentChange(r.expense, r.prevExpense), r.range.kind, goodWhenUp = false)
             }
             Column(Modifier.weight(1f)) {
-                Text("Chênh lệch", style = MaterialTheme.typography.bodySmall, color = c.onHeroMuted)
+                Text(t("Chênh lệch"), style = MaterialTheme.typography.bodySmall, color = c.onHeroMuted)
                 Text(signedMoney(r.netChange), style = MoneyStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold), color = c.onHero)
                 Text(
-                    if (r.netChange >= 0) "Bạn để dành được" else "Chi nhiều hơn thu",
+                    if (r.netChange >= 0) t("Bạn để dành được") else t("Chi nhiều hơn thu"),
                     style = MaterialTheme.typography.labelSmall, color = c.onHeroMuted,
                 )
             }
@@ -273,7 +274,7 @@ private fun EarnedCard(r: Report) {
 @Composable
 private fun ChangePill(pct: Int?, kind: ReportKind, goodWhenUp: Boolean) {
     if (pct == null) {
-        Text("Chưa có dữ liệu ${kind.previousLabel}", style = MaterialTheme.typography.labelSmall, color = Wimm.colors.onHeroMuted)
+        Text(if (kind == ReportKind.WEEK) t("Chưa có dữ liệu tuần trước") else t("Chưa có dữ liệu tháng trước"), style = MaterialTheme.typography.labelSmall, color = Wimm.colors.onHeroMuted)
         return
     }
     val up = pct >= 0
@@ -290,7 +291,7 @@ private fun ChangePill(pct: Int?, kind: ReportKind, goodWhenUp: Boolean) {
         )
         Spacer(Modifier.width(4.dp))
         Text(
-            "${abs(pct)}% so với ${kind.previousLabel}",
+            if (kind == ReportKind.WEEK) t("{0}% so với tuần trước", abs(pct)) else t("{0}% so với tháng trước", abs(pct)),
             style = MaterialTheme.typography.labelSmall,
             color = if (good) Color.White else Color(0xFFB0443C),
         )
@@ -305,8 +306,8 @@ private fun NetWorthCard(r: Report) {
             IconBadge(Icons.Default.Diamond, c.goldDeep, c.goldSoft, 40.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Tài sản ròng", style = MaterialTheme.typography.titleMedium, color = c.ink)
-                Text("Tổng thu − tổng chi từ khi dùng WIMM", style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
+                Text(t("Tài sản ròng"), style = MaterialTheme.typography.titleMedium, color = c.ink)
+                Text(t("Tổng thu − tổng chi từ khi dùng WIMM"), style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -316,7 +317,7 @@ private fun NetWorthCard(r: Report) {
             color = if (r.netWorth < 0) c.expense else c.ink,
         )
         Text(
-            "${signedMoney(r.netChange)} trong ${r.range.kind.label.lowercase()} này",
+            if (r.range.kind == ReportKind.WEEK) t("{0} trong tuần này", signedMoney(r.netChange)) else t("{0} trong tháng này", signedMoney(r.netChange)),
             style = MaterialTheme.typography.bodyMedium,
             color = if (r.netChange < 0) c.expense else c.income,
         )
@@ -333,28 +334,28 @@ private fun TrendCard(data: List<Pair<ReportRange, Pair<Long, Long>>>, kind: Rep
     var selected by remember(data) { mutableIntStateOf(data.lastIndex) }
     PremiumCard(Modifier.fillMaxWidth(), padding = 18.dp) {
         Text(
-            "Thu chi ${data.size} ${kind.label.lowercase()} gần nhất",
+            if (kind == ReportKind.WEEK) t("Thu chi {0} tuần gần nhất", data.size) else t("Thu chi {0} tháng gần nhất", data.size),
             style = MaterialTheme.typography.titleMedium, color = c.ink,
         )
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LegendDot(c.chartIncome, "Thu")
+            LegendDot(c.chartIncome, t("Thu"))
             Spacer(Modifier.width(16.dp))
-            LegendDot(c.chartExpense, "Chi")
+            LegendDot(c.chartExpense, t("Chi"))
         }
         val max = data.maxOfOrNull { maxOf(it.second.first, it.second.second) } ?: 0L
         if (max == 0L) {
             Spacer(Modifier.height(8.dp))
-            Muted("Chưa có dữ liệu.")
+            Muted(t("Chưa có dữ liệu."))
             return@PremiumCard
         }
         data.getOrNull(selected)?.let { (r, v) ->
             Spacer(Modifier.height(10.dp))
             Text(r.title(), style = MaterialTheme.typography.labelLarge, color = c.inkMuted)
             Row {
-                Text("Thu ${money(v.first)}", style = MoneyStyle.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
+                Text(t("Thu {0}", money(v.first)), style = MoneyStyle.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
                 Text("   ·   ", color = c.inkMuted)
-                Text("Chi ${money(v.second)}", style = MoneyStyle.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
+                Text(t("Chi {0}", money(v.second)), style = MoneyStyle.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
             }
         }
         Spacer(Modifier.height(12.dp))

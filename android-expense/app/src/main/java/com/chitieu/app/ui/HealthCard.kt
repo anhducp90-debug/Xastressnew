@@ -1,5 +1,6 @@
 package com.chitieu.app.ui
 
+import com.chitieu.app.t
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -49,8 +50,8 @@ fun HealthCard(score: FinancialHealth.Score) {
     val c = Wimm.colors
     val color = gradeColor(score)
     PremiumCard(Modifier.fillMaxWidth(), padding = 18.dp) {
-        Text("Sức khỏe tài chính", style = MaterialTheme.typography.titleMedium, color = c.ink)
-        Text("Dựa trên thu, chi, tiết kiệm và nợ · 30 ngày gần nhất", style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
+        Text(t("Sức khỏe tài chính"), style = MaterialTheme.typography.titleMedium, color = c.ink)
+        Text(t("Dựa trên thu, chi, tiết kiệm và nợ · 30 ngày gần nhất"), style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
         Spacer(Modifier.height(12.dp))
         Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.BottomCenter) {
             val track = c.outline
@@ -109,7 +110,7 @@ fun HealthChip(score: FinancialHealth.Score, onClick: () -> Unit) {
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("Sức khỏe tài chính", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                Text(t("Sức khỏe tài chính"), style = MaterialTheme.typography.titleSmall, color = c.ink)
                 Text(score.grade, style = MaterialTheme.typography.bodyMedium, color = color)
             }
             Icon(Icons.Default.FavoriteBorder, null, tint = c.gold)

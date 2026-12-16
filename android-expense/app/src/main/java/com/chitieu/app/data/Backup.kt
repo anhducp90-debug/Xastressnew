@@ -1,5 +1,6 @@
 package com.chitieu.app.data
 
+import com.chitieu.app.t
 import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +37,7 @@ object Backup {
                 .put("currency", AppSettings.currency.code)
                 .put("autoAdd", AppSettings.autoAdd)
                 .put("apps", JSONArray(AppSettings.monitoredApps.toList())))
-        val out = context.contentResolver.openOutputStream(uri, "wt") ?: error("Không mở được file để ghi")
+        val out = context.contentResolver.openOutputStream(uri, "wt") ?: error(t("Không mở được file để ghi"))
         ZipOutputStream(out.buffered()).use { zip ->
             zip.putNextEntry(ZipEntry("data.json"))
             zip.write(root.toString().toByteArray())
@@ -96,10 +97,10 @@ object Backup {
     }
 
     private fun validate(root: JSONObject?): JSONObject {
-        val r = root ?: error("File không phải bản sao lưu WIMM (thiếu data.json)")
-        if (r.optString("app") != "WIMM") error("File không phải bản sao lưu WIMM")
-        if (r.optInt("format") > FORMAT) error("Bản sao lưu được tạo từ phiên bản WIMM mới hơn, hãy cập nhật app")
-        if (r.optInt("amountUnit", 100) != 100) error("Bản sao lưu không hợp lệ")
+        val r = root ?: error(t("File không phải bản sao lưu WIMM (thiếu data.json)"))
+        if (r.optString("app") != "WIMM") error(t("File không phải bản sao lưu WIMM"))
+        if (r.optInt("format") > FORMAT) error(t("Bản sao lưu được tạo từ phiên bản WIMM mới hơn, hãy cập nhật app"))
+        if (r.optInt("amountUnit", 100) != 100) error(t("Bản sao lưu không hợp lệ"))
         return r
     }
 
@@ -112,7 +113,7 @@ object Backup {
     }
 
     private fun readZip(context: Context, uri: Uri, onEntry: (String, ZipInputStream) -> Unit) {
-        val input = context.contentResolver.openInputStream(uri) ?: error("Không mở được file")
+        val input = context.contentResolver.openInputStream(uri) ?: error(t("Không mở được file"))
         ZipInputStream(input.buffered()).use { zip ->
             while (true) {
                 val e = zip.nextEntry ?: break
@@ -130,7 +131,7 @@ object Backup {
             val n = read(buf)
             if (n < 0) break
             total += n
-            if (total > MAX_ENTRY) error("File trong bản sao lưu quá lớn")
+            if (total > MAX_ENTRY) error(t("File trong bản sao lưu quá lớn"))
             out.write(buf, 0, n)
         }
         return out.toByteArray()

@@ -34,7 +34,7 @@ KẾ HOẠCH & SỔ NỢ
 • Sổ nợ: ai nợ bạn, bạn nợ ai, hạn trả, đã trả bao nhiêu, nhắc khi đến hạn.
 
 TỰ NHẬN DIỆN GIAO DỊCH
-• Đọc thông báo của app ngân hàng/ví do bạn chọn (ví dụ Sberbank) để gợi ý khoản thu chi — bạn xác nhận trước khi thêm.
+• Đọc thông báo của app ngân hàng/ví do bạn chọn để gợi ý khoản thu chi — bạn xác nhận trước khi thêm. Hiểu thông báo ngân hàng của hơn 25 quốc gia (Việt Nam, Nga, Mỹ, Anh, EU, Ấn Độ, Đông Nam Á, Trung Quốc, Nhật, Hàn, Mỹ Latinh…).
 • Hoặc chia sẻ / dán tin nhắn ngân hàng vào WIMM.
 
 RIÊNG TƯ TUYỆT ĐỐI
@@ -42,7 +42,7 @@ RIÊNG TƯ TUYỆT ĐỐI
 • Dữ liệu chỉ nằm trên điện thoại của bạn. Không tài khoản, không quảng cáo.
 • Khoá app bằng mã PIN. Sao lưu và khôi phục bằng một file do bạn giữ.
 
-Hỗ trợ nhiều loại tiền: VND, RUB, USD, EUR, GBP, JPY, KRW, CNY, THB, SGD, AUD.
+Giao diện tiếng Việt, English, Русский. Hơn 50 loại tiền tệ, tự chọn theo quốc gia khi cài lần đầu.
 ```
 
 ## English (en-US)
@@ -72,7 +72,7 @@ PLANS & DEBTS
 • Debt book: who owes you, whom you owe, due dates, repayments and reminders.
 
 AUTOMATIC TRANSACTION DETECTION
-• Reads notifications only from the banking/wallet apps you choose to suggest transactions — you confirm before anything is added.
+• Reads notifications only from the banking/wallet apps you choose to suggest transactions — you confirm before anything is added. Understands bank notifications from 25+ countries (US, UK, EU, India, Southeast Asia, China, Japan, Korea, Latin America, Russia, Vietnam…).
 • Or share / paste a bank message into WIMM.
 
 PRIVATE BY DESIGN
@@ -80,7 +80,58 @@ PRIVATE BY DESIGN
 • Your data stays on your phone. No account, no ads.
 • PIN lock. Backup and restore to a file you keep.
 
-Currencies: VND, RUB, USD, EUR, GBP, JPY, KRW, CNY, THB, SGD, AUD.
+Available in English, Vietnamese and Russian. 50+ currencies, picked automatically from your country on first launch.
+```
+
+## Русский (ru-RU)
+
+**Краткое описание**:
+```
+Учёт доходов и расходов, долги, бюджет и цели. Без интернета и приватно.
+```
+
+**Полное описание**:
+```
+WIMM – Where Is My Money показывает, откуда приходят деньги, куда уходят и сколько осталось.
+
+ДОХОДЫ, РАСХОДЫ И ЗАКРЫТИЕ ПЕРИОДА
+• Записывайте доходы с причиной и расходы с фото чека.
+• На главной — всего доходов, всего расходов и остаток текущего периода.
+• Закройте период и перенесите остаток или долг дальше либо начните с нуля.
+
+КУДА УШЛИ ДЕНЬГИ?
+• Итоги недели и месяца: сколько заработано, на что потрачено, самый крупный расход, растущие категории.
+• График доходов и расходов за 6 периодов.
+• Оценка финансового здоровья 0–100 с советами.
+
+ПЛАНЫ И ДОЛГИ
+• Бюджет на месяц с автоматическим лимитом на день.
+• Цели накоплений с наглядным прогрессом.
+• Долги: кто вам должен, кому должны вы, сроки, платежи и напоминания.
+
+АВТОРАСПОЗНАВАНИЕ ОПЕРАЦИЙ
+• Читает уведомления только выбранных вами банков и кошельков (Сбербанк, Т-Банк, ВТБ, Альфа и банки 25+ стран) и предлагает операции — вы подтверждаете перед добавлением.
+• Или поделитесь / вставьте SMS банка в WIMM.
+
+ПОЛНАЯ ПРИВАТНОСТЬ
+• Работает полностью офлайн, у приложения нет доступа в интернет.
+• Данные хранятся только на телефоне. Без аккаунта и рекламы.
+• Блокировка PIN-кодом. Резервная копия в файл, который храните вы.
+
+Русский, English, Tiếng Việt. Более 50 валют.
+```
+
+## Ghi chú phát hành (release notes) — 5.3
+```
+<vi-VN>
+Giao diện tiếng Anh và tiếng Nga (chọn trong Cài đặt → Ngôn ngữ). Nhận diện thông báo ngân hàng của hơn 25 quốc gia. Hơn 50 loại tiền tệ.
+</vi-VN>
+<en-US>
+English and Russian interface (Settings → Language). Bank notifications from 25+ countries are now recognized. 50+ currencies.
+</en-US>
+<ru-RU>
+Интерфейс на русском и английском (Настройки → Язык). Распознавание уведомлений банков 25+ стран. Более 50 валют.
+</ru-RU>
 ```
 
 ## Ghi chú phát hành (release notes) — 5.2

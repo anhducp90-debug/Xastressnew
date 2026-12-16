@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,6 +20,9 @@ import java.util.Calendar
 @Config(sdk = [34])
 class FeaturesTest {
     private val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+
+    /** Các khẳng định dùng chuỗi gốc tiếng Việt (Robolectric mặc định en-US). */
+    @Before fun vietnamese() = com.chitieu.app.I18n.apply(ctx, "vi")
     private val repo = Repository(ctx)
     private val day = 86_400_000L
 

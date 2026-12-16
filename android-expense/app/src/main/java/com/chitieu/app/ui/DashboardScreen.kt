@@ -1,5 +1,7 @@
 package com.chitieu.app.ui
 
+import com.chitieu.app.t
+import com.chitieu.app.tk
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -96,7 +98,11 @@ import kotlinx.coroutines.launch
 /** Chỉ chào "mừng trở lại" một lần cho mỗi lần chạy app. */
 private var welcomeChecked = false
 
-private enum class Sort(val label: String) { NEWEST("Mới nhất"), OLDEST("Cũ nhất"), LARGEST("Số tiền lớn nhất") }
+private enum class Sort(private val key: String) {
+    NEWEST(tk("Mới nhất")), OLDEST(tk("Cũ nhất")), LARGEST(tk("Số tiền lớn nhất"));
+
+    val label: String get() = t(key)
+}
 
 @Composable
 fun DashboardScreen(
@@ -152,7 +158,7 @@ fun DashboardScreen(
             welcomeChecked = true
             val last = repo.profile("last_seen")?.toLongOrNull()
             val now = System.currentTimeMillis()
-            if (last != null && now - last >= 3 * 86_400_000L) Praise.show("Chào mừng trở lại! Mình tiếp tục theo nhịp của bạn nhé.", Mood.HAPPY)
+            if (last != null && now - last >= 3 * 86_400_000L) Praise.show(t("Chào mừng trở lại! Mình tiếp tục theo nhịp của bạn nhé."), Mood.HAPPY)
             repo.setProfile("last_seen", now.toString())
         }
     }
@@ -191,7 +197,7 @@ fun DashboardScreen(
                                 Modifier.clip(CircleShape).clickable(onClick = onMissions).padding(horizontal = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(Icons.Default.LocalFireDepartment, "Chuỗi ngày", tint = c.gold, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.LocalFireDepartment, t("Chuỗi ngày"), tint = c.gold, modifier = Modifier.size(18.dp))
                                 Text("${l.streak}", style = MoneyStyle.copy(fontWeight = FontWeight.Bold), color = c.goldDeep)
                                 Spacer(Modifier.width(6.dp))
                                 Icon(Icons.Default.Diamond, "Gem", tint = c.gold, modifier = Modifier.size(16.dp))
@@ -199,13 +205,13 @@ fun DashboardScreen(
                             }
                         }
                         IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
-                            Icon(Icons.Outlined.Search, "Tìm kiếm", tint = c.ink)
+                            Icon(Icons.Outlined.Search, t("Tìm kiếm"), tint = c.ink)
                         }
                         Box {
                             IconButton(onClick = {
                                 if (pendings.isNotEmpty()) scope.launch { listState.animateScrollToItem(6) }
-                                else Toast.makeText(context, "Không có giao dịch mới từ thông báo", Toast.LENGTH_SHORT).show()
-                            }) { Icon(Icons.Outlined.Notifications, "Thông báo", tint = c.ink) }
+                                else Toast.makeText(context, t("Không có giao dịch mới từ thông báo"), Toast.LENGTH_SHORT).show()
+                            }) { Icon(Icons.Outlined.Notifications, t("Thông báo"), tint = c.ink) }
                             if (pendings.isNotEmpty()) {
                                 Box(
                                     Modifier.align(Alignment.TopEnd).offset((-10).dp, 10.dp).size(9.dp)
@@ -215,16 +221,16 @@ fun DashboardScreen(
                         }
                     }
                     Spacer(Modifier.height(18.dp))
-                    Text("Quản lý chi tiêu", style = MaterialTheme.typography.headlineLarge, color = c.ink)
+                    Text(t("Quản lý chi tiêu"), style = MaterialTheme.typography.headlineLarge, color = c.ink)
                     Text(
-                        "Theo dõi dòng tiền  •  Kiểm soát chi tiêu",
+                        t("Theo dõi dòng tiền  •  Kiểm soát chi tiêu"),
                         style = MaterialTheme.typography.bodyMedium, color = c.inkMuted,
                     )
                     if (searching) {
                         Spacer(Modifier.height(12.dp))
                         OutlinedTextField(
                             query, { query = it },
-                            placeholder = { Text("Tìm theo nội dung giao dịch") },
+                            placeholder = { Text(t("Tìm theo nội dung giao dịch")) },
                             leadingIcon = { Icon(Icons.Outlined.Search, null) },
                             singleLine = true,
                             shape = RoundedCornerShape(18.dp),
@@ -247,13 +253,13 @@ fun DashboardScreen(
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ActionButton(
-                        "Thu", Icons.Default.Add, Brush.linearGradient(listOf(c.forest, c.emeraldDeep)), Color.White,
+                        t("Thu"), Icons.Default.Add, Brush.linearGradient(listOf(c.forest, c.emeraldDeep)), Color.White,
                         Modifier.weight(1f), elevated = true,
                     ) { onAdd(TxType.INCOME) }
-                    ActionButton("Chi", Icons.Default.Remove, Brush.linearGradient(listOf(c.expenseSoft, c.expenseSoft)), c.expense, Modifier.weight(1f)) {
+                    ActionButton(t("Chi"), Icons.Default.Remove, Brush.linearGradient(listOf(c.expenseSoft, c.expenseSoft)), c.expense, Modifier.weight(1f)) {
                         onAdd(TxType.EXPENSE)
                     }
-                    ActionButton("Quyết toán", Icons.Default.TaskAlt, Brush.linearGradient(listOf(c.goldSoft, c.goldSoft)), c.goldDeep, Modifier.weight(1.25f)) {
+                    ActionButton(t("Quyết toán"), Icons.Default.TaskAlt, Brush.linearGradient(listOf(c.goldSoft, c.goldSoft)), c.goldDeep, Modifier.weight(1.25f)) {
                         showSettle = true
                     }
                 }
@@ -270,16 +276,16 @@ fun DashboardScreen(
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip("Tất cả", filter == null) { filter = null }
-                    Chip("Thu", filter == TxType.INCOME) { filter = TxType.INCOME }
-                    Chip("Chi", filter == TxType.EXPENSE) { filter = TxType.EXPENSE }
+                    Chip(t("Tất cả"), filter == null) { filter = null }
+                    Chip(t("Thu"), filter == TxType.INCOME) { filter = TxType.INCOME }
+                    Chip(t("Chi"), filter == TxType.EXPENSE) { filter = TxType.EXPENSE }
                     Spacer(Modifier.weight(1f))
                     Box {
                         Box(
                             Modifier.size(44.dp).shadow(6.dp, RoundedCornerShape(14.dp), spotColor = c.shadow.copy(alpha = 0.12f))
                                 .clip(RoundedCornerShape(14.dp)).background(c.card).clickable { sortMenu = true },
                             contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Default.Tune, "Sắp xếp", tint = c.ink) }
+                        ) { Icon(Icons.Default.Tune, t("Sắp xếp"), tint = c.ink) }
                         DropdownMenu(sortMenu, { sortMenu = false }) {
                             Sort.entries.forEach { s ->
                                 DropdownMenuItem(
@@ -304,8 +310,8 @@ fun DashboardScreen(
             val shown = if (showAll || query.isNotBlank()) filtered else filtered.take(5)
             item {
                 SectionHeader(
-                    "Giao dịch gần đây",
-                    action = if (filtered.size > 5 && query.isBlank()) (if (showAll) "Thu gọn" else "Xem tất cả") else null,
+                    t("Giao dịch gần đây"),
+                    action = if (filtered.size > 5 && query.isBlank()) (if (showAll) t("Thu gọn") else t("Xem tất cả")) else null,
                     onAction = { showAll = !showAll },
                 )
             }
@@ -313,8 +319,8 @@ fun DashboardScreen(
                 if (shown.isEmpty()) {
                     PremiumCard(Modifier.fillMaxWidth(), padding = 24.dp) {
                         Text(
-                            if (query.isNotBlank()) "Không tìm thấy giao dịch phù hợp."
-                            else "Chưa có giao dịch nào trong kỳ này.\nBấm \"Thu\" hoặc \"Chi\" để thêm.",
+                            if (query.isNotBlank()) t("Không tìm thấy giao dịch phù hợp.")
+                            else t("Chưa có giao dịch nào trong kỳ này.\nBấm \"Thu\" hoặc \"Chi\" để thêm."),
                             style = MaterialTheme.typography.bodyMedium, color = c.inkMuted,
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -353,13 +359,13 @@ fun DashboardScreen(
         AlertDialog(
             onDismissRequest = { settledResult = null },
             confirmButton = { TextButton(onClick = { settledResult = null }) { Text("OK") } },
-            title = { Text("Đã quyết toán") },
+            title = { Text(t("Đã quyết toán")) },
             text = {
                 Text(
                     when {
-                        carry && s.balance < 0 -> "Đã ghi nợ ${money(-s.balance)} sang kỳ mới."
-                        carry && s.balance > 0 -> "Đã chuyển số dư ${money(s.balance)} sang kỳ mới."
-                        else -> "Kỳ mới bắt đầu từ ${money(0)}."
+                        carry && s.balance < 0 -> t("Đã ghi nợ {0} sang kỳ mới.", money(-s.balance))
+                        carry && s.balance > 0 -> t("Đã chuyển số dư {0} sang kỳ mới.", money(s.balance))
+                        else -> t("Kỳ mới bắt đầu từ {0}.", money(0))
                     }
                 )
             },
@@ -400,14 +406,14 @@ private fun HeroCard(s: Summary, onHistory: () -> Unit) {
             ) {
                 Icon(Icons.Default.CalendarMonth, null, tint = c.onHero, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Kỳ hiện tại · từ ${date(s.period.startAt)}", style = MaterialTheme.typography.labelLarge, color = c.onHero)
+                Text(t("Kỳ hiện tại · từ {0}", date(s.period.startAt)), style = MaterialTheme.typography.labelLarge, color = c.onHero)
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.size(22.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.KeyboardArrowDown, "Lịch sử quyết toán", tint = c.onHero, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.KeyboardArrowDown, t("Lịch sử quyết toán"), tint = c.onHero, modifier = Modifier.size(16.dp))
                 }
             }
             Spacer(Modifier.height(14.dp))
-            Text("Số tiền còn lại", style = MaterialTheme.typography.bodyMedium, color = c.onHeroMuted)
+            Text(t("Số tiền còn lại"), style = MaterialTheme.typography.bodyMedium, color = c.onHeroMuted)
             val text = money(s.balance)
             Text(
                 text,
@@ -425,14 +431,14 @@ private fun HeroCard(s: Summary, onHistory: () -> Unit) {
             if (s.balance < 0) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Đang âm (nợ)", style = MaterialTheme.typography.labelMedium, color = Color(0xFFB0443C),
+                    t("Đang âm (nợ)"), style = MaterialTheme.typography.labelMedium, color = Color(0xFFB0443C),
                     modifier = Modifier.clip(CircleShape).background(Color(0xFFFBE3DF)).padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
             if (s.period.carryIn != 0L) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    (if (s.period.carryIn < 0) "Gồm nợ kỳ trước " else "Gồm dư kỳ trước ") + signedMoney(s.period.carryIn),
+                    (if (s.period.carryIn < 0) t("Gồm nợ kỳ trước ") else t("Gồm dư kỳ trước ")) + signedMoney(s.period.carryIn),
                     style = MaterialTheme.typography.bodySmall, color = c.onHeroMuted,
                 )
             }
@@ -440,10 +446,10 @@ private fun HeroCard(s: Summary, onHistory: () -> Unit) {
             HorizontalDivider(color = Color.White.copy(alpha = 0.16f))
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                HeroTotal("Tổng thu", s.income, Icons.Default.ArrowUpward, Color(0xFF2F9A6F), Modifier.weight(1f))
+                HeroTotal(t("Tổng thu"), s.income, Icons.Default.ArrowUpward, Color(0xFF2F9A6F), Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(40.dp).background(Color.White.copy(alpha = 0.16f)))
                 Spacer(Modifier.width(16.dp))
-                HeroTotal("Tổng chi", s.expense, Icons.Default.ArrowDownward, Color(0xFFD9675F), Modifier.weight(1f))
+                HeroTotal(t("Tổng chi"), s.expense, Icons.Default.ArrowDownward, Color(0xFFD9675F), Modifier.weight(1f))
             }
         }
     }
@@ -488,7 +494,8 @@ private fun ActionButton(
     ) {
         Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = 1)
+        // Nhãn dài (VD "Expense", "Расчёт") dùng cỡ chữ nhỏ hơn để không bị cắt trên màn hình hẹp
+        Text(label, style = if (label.length > 6) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium, color = fg, maxLines = 1, softWrap = false)
     }
 }
 
@@ -531,7 +538,7 @@ fun TxRow(tx: Transaction, onClick: () -> Unit, onImageClick: (String) -> Unit) 
                 tx.imagePath?.let { path ->
                     Spacer(Modifier.width(6.dp))
                     Icon(
-                        Icons.AutoMirrored.Filled.ReceiptLong, "Xem ảnh hóa đơn", tint = c.gold,
+                        Icons.AutoMirrored.Filled.ReceiptLong, t("Xem ảnh hóa đơn"), tint = c.gold,
                         modifier = Modifier.size(16.dp).clickable { onImageClick(path) },
                     )
                 }
@@ -559,10 +566,10 @@ private fun PendingCard(
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.NotificationsActive, null, tint = c.gold)
                 Spacer(Modifier.width(8.dp))
-                Text("Phát hiện từ thông báo (${items.size})", style = MaterialTheme.typography.titleSmall, color = c.ink)
+                Text(t("Phát hiện từ thông báo ({0})", items.size), style = MaterialTheme.typography.titleSmall, color = c.ink)
             }
             Text(
-                "✓ thêm · ✕ bỏ qua · chạm để sửa trước khi thêm",
+                t("✓ thêm · ✕ bỏ qua · chạm để sửa trước khi thêm"),
                 style = MaterialTheme.typography.bodySmall, color = c.inkMuted,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
@@ -581,8 +588,8 @@ private fun PendingCard(
                         Text(p.note, style = MaterialTheme.typography.bodyMedium, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text("${p.appLabel} · ${dateTime(p.postedAt)}", style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
                     }
-                    IconButton(onClick = { onAccept(p) }) { Icon(Icons.Default.Check, "Thêm", tint = c.income) }
-                    IconButton(onClick = { onDismiss(p) }) { Icon(Icons.Default.Close, "Bỏ qua", tint = c.inkMuted) }
+                    IconButton(onClick = { onAccept(p) }) { Icon(Icons.Default.Check, t("Thêm"), tint = c.income) }
+                    IconButton(onClick = { onDismiss(p) }) { Icon(Icons.Default.Close, t("Bỏ qua"), tint = c.inkMuted) }
                 }
             }
         }
@@ -599,16 +606,16 @@ private fun SpendingCard(s: Summary, onReport: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.BarChart, null, tint = c.emerald)
             Spacer(Modifier.width(10.dp))
-            Text("Tình hình chi tiêu kỳ này", style = MaterialTheme.typography.titleMedium, color = c.ink, modifier = Modifier.weight(1f))
+            Text(t("Tình hình chi tiêu kỳ này"), style = MaterialTheme.typography.titleMedium, color = c.ink, modifier = Modifier.weight(1f))
             Text(
-                "Chi tiết  ›", style = MaterialTheme.typography.labelMedium, color = c.inkMuted,
+                t("Chi tiết  ›"), style = MaterialTheme.typography.labelMedium, color = c.inkMuted,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onReport).padding(4.dp),
             )
         }
         Spacer(Modifier.height(14.dp))
         if (base <= 0) {
             Text(
-                if (s.expense > 0) "Đã chi ${money(s.expense)} · chưa có khoản thu trong kỳ" else "Chưa có thu chi trong kỳ này",
+                if (s.expense > 0) t("Đã chi {0} · chưa có khoản thu trong kỳ", money(s.expense)) else t("Chưa có thu chi trong kỳ này"),
                 style = MaterialTheme.typography.bodyMedium, color = c.inkMuted,
             )
             return@PremiumCard
@@ -631,7 +638,7 @@ private fun SpendingCard(s: Summary, onReport: () -> Unit) {
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "Đã chi ${money(s.expense)} / Tổng thu ${money(base)}",
+            t("Đã chi {0} / Tổng thu {1}", money(s.expense), money(base)),
             style = MaterialTheme.typography.bodyMedium, color = c.inkMuted,
         )
     }
@@ -647,32 +654,32 @@ private fun SettleDialog(summary: Summary, debts: List<Debt>, onDismiss: () -> U
     val iOwe = debts.filter { it.direction == DebtDirection.I_OWE && !it.settled }.sumOf { it.remaining }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Quyết toán kỳ này") },
+        title = { Text(t("Quyết toán kỳ này")) },
         text = {
             Column {
-                Text("Từ ${date(summary.period.startAt)} đến hôm nay", style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
+                Text(t("Từ {0} đến hôm nay", date(summary.period.startAt)), style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
                 Spacer(Modifier.height(10.dp))
                 if (summary.period.carryIn != 0L) {
-                    SummaryLine(if (summary.period.carryIn < 0) "Nợ kỳ trước" else "Dư kỳ trước", signedMoney(summary.period.carryIn))
+                    SummaryLine(if (summary.period.carryIn < 0) t("Nợ kỳ trước") else t("Dư kỳ trước"), signedMoney(summary.period.carryIn))
                 }
-                SummaryLine("Tổng thu", money(summary.income), c.income)
-                SummaryLine("Tổng chi", money(summary.expense), c.expense)
+                SummaryLine(t("Tổng thu"), money(summary.income), c.income)
+                SummaryLine(t("Tổng chi"), money(summary.expense), c.expense)
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = c.outline)
-                SummaryLine(if (b < 0) "Còn lại (âm)" else "Còn lại", money(b), if (b < 0) c.expense else c.income, bold = true)
+                SummaryLine(if (b < 0) t("Còn lại (âm)") else t("Còn lại"), money(b), if (b < 0) c.expense else c.income, bold = true)
                 if (owedToMe > 0 || iOwe > 0) {
                     Spacer(Modifier.height(10.dp))
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.goldSoft).padding(10.dp)) {
-                        Text("Sổ nợ", style = MaterialTheme.typography.labelLarge, color = c.goldDeep)
-                        if (owedToMe > 0) Text("Người khác còn nợ bạn ${money(owedToMe)}", style = MaterialTheme.typography.bodySmall, color = c.ink)
-                        if (iOwe > 0) Text("Bạn còn nợ ${money(iOwe)}", style = MaterialTheme.typography.bodySmall, color = c.ink)
+                        Text(t("Sổ nợ"), style = MaterialTheme.typography.labelLarge, color = c.goldDeep)
+                        if (owedToMe > 0) Text(t("Người khác còn nợ bạn {0}", money(owedToMe)), style = MaterialTheme.typography.bodySmall, color = c.ink)
+                        if (iOwe > 0) Text(t("Bạn còn nợ {0}", money(iOwe)), style = MaterialTheme.typography.bodySmall, color = c.ink)
                     }
                 }
                 Spacer(Modifier.height(14.dp))
                 Text(
                     when {
-                        b < 0 -> "Bạn có muốn ghi nợ ${money(-b)} sang kỳ sau không?"
-                        b > 0 -> "Bạn có muốn chuyển số dư ${money(b)} sang kỳ sau không?"
-                        else -> "Số dư bằng 0. Kỳ sau sẽ bắt đầu từ ${money(0)}."
+                        b < 0 -> t("Bạn có muốn ghi nợ {0} sang kỳ sau không?", money(-b))
+                        b > 0 -> t("Bạn có muốn chuyển số dư {0} sang kỳ sau không?", money(b))
+                        else -> t("Số dư bằng 0. Kỳ sau sẽ bắt đầu từ {0}.", money(0))
                     },
                     style = MaterialTheme.typography.bodyLarge,
                 )
@@ -681,19 +688,19 @@ private fun SettleDialog(summary: Summary, debts: List<Debt>, onDismiss: () -> U
                     Button(
                         onClick = { onConfirm(true) }, modifier = Modifier.fillMaxWidth().height(50.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = c.emeraldDeep),
-                    ) { Text(if (b < 0) "Có, ghi nợ sang kỳ sau" else "Có, chuyển sang kỳ sau") }
+                    ) { Text(if (b < 0) t("Có, ghi nợ sang kỳ sau") else t("Có, chuyển sang kỳ sau")) }
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton(onClick = { onConfirm(false) }, modifier = Modifier.fillMaxWidth().height(50.dp)) {
-                        Text("Không, bắt đầu lại từ 0")
+                        Text(t("Không, bắt đầu lại từ 0"))
                     }
                 } else {
                     Button(
                         onClick = { onConfirm(false) }, modifier = Modifier.fillMaxWidth().height(50.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = c.emeraldDeep),
-                    ) { Text("Quyết toán") }
+                    ) { Text(t("Quyết toán")) }
                 }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    TextButton(onClick = onDismiss) { Text("Hủy", color = c.inkMuted) }
+                    TextButton(onClick = onDismiss) { Text(t("Hủy"), color = c.inkMuted) }
                 }
             }
         },

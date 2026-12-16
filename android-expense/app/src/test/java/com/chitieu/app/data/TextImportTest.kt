@@ -5,6 +5,7 @@ import com.chitieu.app.notify.TextImport
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -14,6 +15,9 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class TextImportTest {
     private val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+
+    /** Các khẳng định dùng chuỗi gốc tiếng Việt (Robolectric mặc định en-US). */
+    @Before fun vietnamese() = com.chitieu.app.I18n.apply(ctx, "vi")
 
     @Test fun sharedSberSmsBecomesPendingOnce() = runBlocking {
         AppSettings.updateAutoAdd(false)

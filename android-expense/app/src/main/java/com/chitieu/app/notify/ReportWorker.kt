@@ -1,5 +1,6 @@
 package com.chitieu.app.notify
 
+import com.chitieu.app.t
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -58,7 +59,7 @@ class ReportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 val repo = Repository.get(ctx)
                 val f = repo.missionFacts()
                 val ready = Life.evaluate(f, com.chitieu.app.life.Catalog.get(ctx)).count { it.status == MissionStatus.COMPLETED }
-                if (ready > 0) post(ctx, ID_GAME, "Wimmi có phần thưởng cho bạn", "$ready phần thưởng đang chờ nhận.", "missions")
+                if (ready > 0) post(ctx, ID_GAME, t("Wimmi có phần thưởng cho bạn"), t("{0} phần thưởng đang chờ nhận.", ready), "missions")
             }
         } finally {
             // Nối lần chạy tới sau lần này (không huỷ chính worker đang chạy)
@@ -71,9 +72,9 @@ class ReportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val r = ReportBuilder.load(repo, range)
         if (r.transactionCount == 0) return
         val week = range.kind == ReportKind.WEEK
-        val title = if (week) "Tổng kết tuần · Tiền đi đâu mất rồi?" else "Tổng kết tháng · Tiền đi đâu mất rồi?"
-        val top = r.byCategory.firstOrNull()?.let { "Chi nhiều nhất: ${it.category.label} ${money(it.amount)}." } ?: ""
-        val text = "Thu ${money(r.income)} · Chi ${money(r.expense)}. $top"
+        val title = if (week) t("Tổng kết tuần · Tiền đi đâu mất rồi?") else t("Tổng kết tháng · Tiền đi đâu mất rồi?")
+        val top = r.byCategory.firstOrNull()?.let { t("Chi nhiều nhất: {0} {1}.", it.category.label, money(it.amount)) } ?: ""
+        val text = t("Thu {0} · Chi {1}.", money(r.income), money(r.expense)) + " " + top
         post(ctx, id, title, text, if (week) "week" else "month")
     }
 
@@ -87,8 +88,8 @@ class ReportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val names = due.take(3).joinToString(", ") { it.person }
         post(
             ctx, ID_DEBT,
-            if (overdue > 0) "Có $overdue khoản nợ quá hạn" else "Khoản nợ sắp đến hạn",
-            "${due.size} khoản: $names. Chạm để xem Sổ nợ.",
+            if (overdue > 0) t("Có {0} khoản nợ quá hạn", overdue) else t("Khoản nợ sắp đến hạn"),
+            t("{0} khoản: {1}. Chạm để xem Sổ nợ.", due.size, names),
             "debts",
         )
     }
@@ -106,7 +107,7 @@ class ReportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val public = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("WIMM")
-            .setContentText("Bạn có thông báo mới")
+            .setContentText(t("Bạn có thông báo mới"))
             .build()
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
@@ -137,8 +138,8 @@ class ReportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             val nm = ctx.getSystemService(NotificationManager::class.java)
             if (nm.getNotificationChannel(CHANNEL) == null) {
                 nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL, "Tổng kết & nhắc nợ", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                        description = "Tổng kết cuối tuần, cuối tháng và nhắc hạn trả nợ"
+                    NotificationChannel(CHANNEL, t("Tổng kết & nhắc nợ"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                        description = t("Tổng kết cuối tuần, cuối tháng và nhắc hạn trả nợ")
                     }
                 )
             }

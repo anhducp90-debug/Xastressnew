@@ -1,5 +1,6 @@
 package com.chitieu.app.ui
 
+import com.chitieu.app.t
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -108,10 +109,10 @@ fun DebtListScreen(repo: Repository, refreshKey: Int, onAdd: () -> Unit, onOpen:
         item {
             Column(Modifier.statusBarsPadding().padding(top = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại", tint = c.ink) }
+                    if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Quay lại"), tint = c.ink) }
                     Column(Modifier.weight(1f)) {
-                        Text("Sổ nợ", style = MaterialTheme.typography.headlineMedium, color = c.ink)
-                        Text("Ai nợ bạn, bạn nợ ai, hạn trả", style = MaterialTheme.typography.bodyMedium, color = c.inkMuted)
+                        Text(t("Sổ nợ"), style = MaterialTheme.typography.headlineMedium, color = c.ink)
+                        Text(t("Ai nợ bạn, bạn nợ ai, hạn trả"), style = MaterialTheme.typography.bodyMedium, color = c.inkMuted)
                     }
                     Button(
                         onClick = onAdd,
@@ -120,7 +121,7 @@ fun DebtListScreen(repo: Repository, refreshKey: Int, onAdd: () -> Unit, onOpen:
                     ) {
                         Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Thêm")
+                        Text(t("Thêm"))
                     }
                 }
             }
@@ -128,11 +129,11 @@ fun DebtListScreen(repo: Repository, refreshKey: Int, onAdd: () -> Unit, onOpen:
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DebtTotalCard(
-                    "Người khác nợ bạn", owedToMe.sumOf { it.remaining }, c.income, c.emeraldSoft,
+                    t("Người khác nợ bạn"), owedToMe.sumOf { it.remaining }, c.income, c.emeraldSoft,
                     owedToMe.count { !it.settled }, Modifier.weight(1f),
                 )
                 DebtTotalCard(
-                    "Bạn đang nợ", iOwe.sumOf { it.remaining }, c.expense, c.expenseSoft,
+                    t("Bạn đang nợ"), iOwe.sumOf { it.remaining }, c.expense, c.expenseSoft,
                     iOwe.count { !it.settled }, Modifier.weight(1f),
                 )
             }
@@ -145,12 +146,12 @@ fun DebtListScreen(repo: Repository, refreshKey: Int, onAdd: () -> Unit, onOpen:
                 ) {
                     Icon(Icons.Default.EventBusy, null, tint = c.expense)
                     Spacer(Modifier.width(8.dp))
-                    Text("$overdue khoản đã quá hạn trả", color = c.expense, fontWeight = FontWeight.SemiBold)
+                    Text(t("{0} khoản đã quá hạn trả", overdue), color = c.expense, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
         item {
-            PillToggle(listOf("Họ nợ tôi", "Tôi nợ"), tab, { tab = it })
+            PillToggle(listOf(t("Họ nợ tôi"), t("Tôi nợ")), tab, { tab = it })
         }
         val list = (if (tab == 0) owedToMe else iOwe).filter { showSettled || !it.settled }
         if (debts != null && list.isEmpty()) {
@@ -159,10 +160,10 @@ fun DebtListScreen(repo: Repository, refreshKey: Int, onAdd: () -> Unit, onOpen:
                     IconBadge(Icons.Default.Handshake, c.goldDeep, c.goldSoft, 56.dp)
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        if (tab == 0) "Không ai đang nợ bạn" else "Bạn không nợ ai",
+                        if (tab == 0) t("Không ai đang nợ bạn") else t("Bạn không nợ ai"),
                         style = MaterialTheme.typography.titleMedium, color = c.ink,
                     )
-                    Text("Bấm \"Thêm\" để ghi một khoản nợ mới.", style = MaterialTheme.typography.bodyMedium, color = c.inkMuted)
+                    Text(t("Bấm \"Thêm\" để ghi một khoản nợ mới."), style = MaterialTheme.typography.bodyMedium, color = c.inkMuted)
                 }
             }
         }
@@ -172,7 +173,7 @@ fun DebtListScreen(repo: Repository, refreshKey: Int, onAdd: () -> Unit, onOpen:
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { showSettled = !showSettled }.padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Hiện cả khoản đã trả xong", style = MaterialTheme.typography.bodyMedium, color = c.inkMuted, modifier = Modifier.weight(1f))
+                Text(t("Hiện cả khoản đã trả xong"), style = MaterialTheme.typography.bodyMedium, color = c.inkMuted, modifier = Modifier.weight(1f))
                 Switch(showSettled, { showSettled = it })
             }
         }
@@ -187,7 +188,7 @@ private fun DebtTotalCard(label: String, amount: Long, color: Color, bg: Color, 
         Spacer(Modifier.height(8.dp))
         Text(label, style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
         Text(money(amount), style = MoneyStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold), color = color, maxLines = 1)
-        Text("$count khoản", style = MaterialTheme.typography.labelSmall, color = c.inkMuted)
+        Text(t("{0} khoản", count), style = MaterialTheme.typography.labelSmall, color = c.inkMuted)
     }
 }
 
@@ -211,11 +212,11 @@ fun DebtCard(d: Debt, onClick: () -> Unit) {
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    if (d.settled) "Đã xong" else money(d.remaining),
+                    if (d.settled) t("Đã xong") else money(d.remaining),
                     style = MoneyStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
                     color = if (d.settled) c.inkMuted else accent,
                 )
-                Text("còn lại", style = MaterialTheme.typography.labelSmall, color = c.inkMuted)
+                Text(t("còn lại"), style = MaterialTheme.typography.labelSmall, color = c.inkMuted)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -232,20 +233,20 @@ private fun DebtProgress(d: Debt) {
     }
     Spacer(Modifier.height(6.dp))
     Text(
-        "Đã trả ${money(d.paid)} / ${money(d.amount)}",
+        t("Đã trả {0} / {1}", money(d.paid), money(d.amount)),
         style = MaterialTheme.typography.labelMedium, color = c.inkMuted,
     )
 }
 
 private fun dueText(d: Debt): String {
-    val due = d.dueAt ?: return if (d.settled) "Đã trả hết" else "Không có hạn trả"
-    if (d.settled) return "Đã trả hết"
+    val due = d.dueAt ?: return if (d.settled) t("Đã trả hết") else t("Không có hạn trả")
+    if (d.settled) return t("Đã trả hết")
     val days = TimeUnit.MILLISECONDS.toDays(startOfDay(due) - startOfDay(System.currentTimeMillis()))
     return when {
-        days < 0 -> "Quá hạn ${-days} ngày · hạn ${date(due)}"
-        days == 0L -> "Đến hạn hôm nay"
-        days == 1L -> "Đến hạn ngày mai"
-        else -> "Hạn ${date(due)} · còn $days ngày"
+        days < 0 -> t("Quá hạn {0} ngày · hạn {1}", -days, date(due))
+        days == 0L -> t("Đến hạn hôm nay")
+        days == 1L -> t("Đến hạn ngày mai")
+        else -> t("Hạn {0} · còn {1} ngày", date(due), days)
     }
 }
 
@@ -285,10 +286,10 @@ fun DebtEditScreen(repo: Repository, debtId: Long?, onDone: () -> Unit) {
         containerColor = c.ivory,
         topBar = {
             TopAppBar(
-                title = { Text(if (debtId == null) "Thêm khoản nợ" else "Sửa khoản nợ") },
-                navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại") } },
+                title = { Text(if (debtId == null) t("Thêm khoản nợ") else t("Sửa khoản nợ")) },
+                navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Quay lại")) } },
                 actions = {
-                    if (debtId != null) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Xoá") }
+                    if (debtId != null) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, t("Xoá")) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = c.ivory),
             )
@@ -299,20 +300,20 @@ fun DebtEditScreen(repo: Repository, debtId: Long?, onDone: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             PillToggle(
-                listOf("Người khác nợ tôi", "Tôi nợ người khác"),
+                listOf(t("Người khác nợ tôi"), t("Tôi nợ người khác")),
                 direction.ordinal,
                 { direction = DebtDirection.entries[it] },
             )
             PremiumCard(Modifier.fillMaxWidth(), padding = 16.dp) {
                 OutlinedTextField(
                     person, { person = it; error = null },
-                    label = { Text(if (direction == DebtDirection.OWED_TO_ME) "Ai nợ bạn?" else "Bạn nợ ai?") },
+                    label = { Text(if (direction == DebtDirection.OWED_TO_ME) t("Ai nợ bạn?") else t("Bạn nợ ai?")) },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     amount, { amount = cleanAmountInput(it, currency); error = null },
-                    label = { Text("Số tiền (${currency.symbol})") },
+                    label = { Text(t("Số tiền ({0})", currency.symbol)) },
                     singleLine = true,
                     textStyle = MoneyStyle.copy(fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = c.ink),
                     visualTransformation = AmountTransformation(currency),
@@ -320,22 +321,22 @@ fun DebtEditScreen(repo: Repository, debtId: Long?, onDone: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(10.dp))
-                OutlinedTextField(note, { note = it }, label = { Text("Ghi chú (không bắt buộc)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(note, { note = it }, label = { Text(t("Ghi chú (không bắt buộc)")) }, modifier = Modifier.fillMaxWidth())
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pickDate = "created" }, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.CalendarMonth, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Ngày: ${date(createdAt)}", maxLines = 1)
+                    Text(t("Ngày: {0}", date(createdAt)), maxLines = 1)
                 }
                 OutlinedButton(onClick = { pickDate = "due" }, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.EventBusy, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(dueAt?.let { "Hạn: ${date(it)}" } ?: "Hạn trả", maxLines = 1)
+                    Text(dueAt?.let { t("Hạn: {0}", date(it)) } ?: t("Hạn trả"), maxLines = 1)
                 }
             }
             if (dueAt != null) {
-                TextButton(onClick = { dueAt = null }) { Text("Bỏ hạn trả") }
+                TextButton(onClick = { dueAt = null }) { Text(t("Bỏ hạn trả")) }
             }
             if (debtId == null) {
                 Row(
@@ -346,8 +347,8 @@ fun DebtEditScreen(repo: Repository, debtId: Long?, onDone: () -> Unit) {
                     Checkbox(record, { record = it })
                     Text(
                         if (direction == DebtDirection.OWED_TO_ME)
-                            "Ghi một khoản CHI vào kỳ hiện tại (tiền cho mượn đã ra khỏi ví)"
-                        else "Ghi một khoản THU vào kỳ hiện tại (tiền vay đã vào ví)",
+                            t("Ghi một khoản CHI vào kỳ hiện tại (tiền cho mượn đã ra khỏi ví)")
+                        else t("Ghi một khoản THU vào kỳ hiện tại (tiền vay đã vào ví)"),
                         style = MaterialTheme.typography.bodyMedium, color = c.goldDeep,
                     )
                 }
@@ -357,8 +358,8 @@ fun DebtEditScreen(repo: Repository, debtId: Long?, onDone: () -> Unit) {
                 onClick = {
                     val v = amountToMinor(amount)
                     when {
-                        person.isBlank() -> error = "Nhập tên người"
-                        v == null || v <= 0 -> error = "Nhập số tiền lớn hơn 0"
+                        person.isBlank() -> error = t("Nhập tên người")
+                        v == null || v <= 0 -> error = t("Nhập số tiền lớn hơn 0")
                         else -> scope.launch {
                             repo.saveDebt(
                                 Debt(
@@ -374,7 +375,7 @@ fun DebtEditScreen(repo: Repository, debtId: Long?, onDone: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = c.emeraldDeep),
-            ) { Text("Lưu") }
+            ) { Text(t("Lưu")) }
         }
     }
 
@@ -388,15 +389,15 @@ fun DebtEditScreen(repo: Repository, debtId: Long?, onDone: () -> Unit) {
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Xoá khoản nợ?") },
-            text = { Text("Khoản nợ và lịch sử trả nợ sẽ bị xoá. Các khoản thu/chi đã ghi vào kỳ vẫn giữ nguyên.") },
+            title = { Text(t("Xoá khoản nợ?")) },
+            text = { Text(t("Khoản nợ và lịch sử trả nợ sẽ bị xoá. Các khoản thu/chi đã ghi vào kỳ vẫn giữ nguyên.")) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     scope.launch { original?.let { repo.deleteDebt(it.id) }; DataEvents.bump(); onDone() }
-                }) { Text("Xoá", color = c.expense) }
+                }) { Text(t("Xoá"), color = c.expense) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Hủy") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(t("Hủy")) } },
         )
     }
 }
@@ -420,9 +421,9 @@ fun DatePickerDialogFor(initial: Long, onDismiss: () -> Unit, onPicked: (Long) -
                         set(u.get(Calendar.YEAR), u.get(Calendar.MONTH), u.get(Calendar.DAY_OF_MONTH))
                     }.timeInMillis)
                 } ?: onDismiss()
-            }) { Text("Chọn") }
+            }) { Text(t("Chọn")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Hủy") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Hủy")) } },
     ) { DatePicker(state) }
 }
 
@@ -450,9 +451,9 @@ fun DebtDetailScreen(repo: Repository, debtId: Long, refreshKey: Int, onBack: ()
         containerColor = c.ivory,
         topBar = {
             TopAppBar(
-                title = { Text("Chi tiết khoản nợ") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại") } },
-                actions = { IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, "Sửa") } },
+                title = { Text(t("Chi tiết khoản nợ")) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Quay lại")) } },
+                actions = { IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, t("Sửa")) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = c.ivory),
             )
         },
@@ -467,11 +468,11 @@ fun DebtDetailScreen(repo: Repository, debtId: Long, refreshKey: Int, onBack: ()
             item {
                 PremiumCard(Modifier.fillMaxWidth(), padding = 20.dp) {
                     Text(
-                        if (owedToMe) "${d.person} nợ bạn" else "Bạn nợ ${d.person}",
+                        if (owedToMe) t("{0} nợ bạn", d.person) else t("Bạn nợ {0}", d.person),
                         style = MaterialTheme.typography.titleMedium, color = c.inkMuted,
                     )
                     Text(
-                        if (d.settled) "Đã trả hết" else money(d.remaining),
+                        if (d.settled) t("Đã trả hết") else money(d.remaining),
                         style = MoneyStyle.copy(fontSize = 32.sp, fontWeight = FontWeight.Bold),
                         color = if (d.settled) c.income else if (owedToMe) c.income else c.expense,
                     )
@@ -482,7 +483,7 @@ fun DebtDetailScreen(repo: Repository, debtId: Long, refreshKey: Int, onBack: ()
                         Spacer(Modifier.height(10.dp))
                         Text(d.note, style = MaterialTheme.typography.bodyMedium, color = c.ink)
                     }
-                    Text("Ngày phát sinh: ${date(d.createdAt)}", style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
+                    Text(t("Ngày phát sinh: {0}", date(d.createdAt)), style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
                 }
             }
             if (!d.settled) {
@@ -491,11 +492,11 @@ fun DebtDetailScreen(repo: Repository, debtId: Long, refreshKey: Int, onBack: ()
                         onClick = { showPay = true },
                         modifier = Modifier.fillMaxWidth().height(54.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = c.emeraldDeep),
-                    ) { Text(if (owedToMe) "Ghi nhận ${d.person} trả tiền" else "Ghi nhận bạn đã trả") }
+                    ) { Text(if (owedToMe) t("Ghi nhận {0} trả tiền", d.person) else t("Ghi nhận bạn đã trả")) }
                 }
             }
-            item { SectionHeader("Lịch sử trả nợ") }
-            if (payments.isEmpty()) item { Muted("Chưa có lần trả nào.") }
+            item { SectionHeader(t("Lịch sử trả nợ")) }
+            if (payments.isEmpty()) item { Muted(t("Chưa có lần trả nào.")) }
             item {
                 if (payments.isNotEmpty()) PremiumCard(Modifier.fillMaxWidth()) {
                     payments.forEachIndexed { i, p ->
@@ -508,7 +509,7 @@ fun DebtDetailScreen(repo: Repository, debtId: Long, refreshKey: Int, onBack: ()
                                     style = MaterialTheme.typography.bodySmall, color = c.inkMuted,
                                 )
                             }
-                            IconButton(onClick = { deletePayment = p }) { Icon(Icons.Default.Close, "Xoá lần trả", tint = c.inkMuted) }
+                            IconButton(onClick = { deletePayment = p }) { Icon(Icons.Default.Close, t("Xoá lần trả"), tint = c.inkMuted) }
                         }
                     }
                 }
@@ -525,15 +526,15 @@ fun DebtDetailScreen(repo: Repository, debtId: Long, refreshKey: Int, onBack: ()
         deletePayment?.let { p ->
             AlertDialog(
                 onDismissRequest = { deletePayment = null },
-                title = { Text("Xoá lần trả ${money(p.amount)}?") },
-                text = { Text("Khoản thu/chi đã ghi vào kỳ (nếu có) không bị xoá, hãy xoá riêng nếu cần.") },
+                title = { Text(t("Xoá lần trả {0}?", money(p.amount))) },
+                text = { Text(t("Khoản thu/chi đã ghi vào kỳ (nếu có) không bị xoá, hãy xoá riêng nếu cần.")) },
                 confirmButton = {
                     TextButton(onClick = {
                         deletePayment = null
                         scope.launch { repo.deletePayment(p.id); DataEvents.bump(); reload++ }
-                    }) { Text("Xoá", color = c.expense) }
+                    }) { Text(t("Xoá"), color = c.expense) }
                 },
-                dismissButton = { TextButton(onClick = { deletePayment = null }) { Text("Hủy") } },
+                dismissButton = { TextButton(onClick = { deletePayment = null }) { Text(t("Hủy")) } },
             )
         }
     }
@@ -550,27 +551,27 @@ private fun PaymentDialog(d: Debt, onDismiss: () -> Unit, onConfirm: (Long, Stri
     val owedToMe = d.direction == DebtDirection.OWED_TO_ME
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (owedToMe) "${d.person} trả tiền" else "Bạn trả ${d.person}") },
+        title = { Text(if (owedToMe) t("{0} trả tiền", d.person) else t("Bạn trả {0}", d.person)) },
         text = {
             Column {
                 OutlinedTextField(
                     amount, { amount = cleanAmountInput(it, currency); error = false },
-                    label = { Text("Số tiền (${currency.symbol})") },
+                    label = { Text(t("Số tiền ({0})", currency.symbol)) },
                     isError = error,
-                    supportingText = { Text("Còn lại ${money(d.remaining)}") },
+                    supportingText = { Text(t("Còn lại {0}", money(d.remaining))) },
                     singleLine = true,
                     textStyle = MoneyStyle.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = c.ink),
                     visualTransformation = AmountTransformation(currency),
                     keyboardOptions = KeyboardOptions(keyboardType = if (currency.decimals > 0) KeyboardType.Decimal else KeyboardType.Number),
                 )
-                OutlinedTextField(note, { note = it }, label = { Text("Ghi chú") }, singleLine = true)
+                OutlinedTextField(note, { note = it }, label = { Text(t("Ghi chú")) }, singleLine = true)
                 Row(
                     Modifier.padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).clickable { record = !record },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(record, { record = it })
                     Text(
-                        if (owedToMe) "Ghi một khoản THU vào kỳ hiện tại" else "Ghi một khoản CHI vào kỳ hiện tại",
+                        if (owedToMe) t("Ghi một khoản THU vào kỳ hiện tại") else t("Ghi một khoản CHI vào kỳ hiện tại"),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -580,8 +581,8 @@ private fun PaymentDialog(d: Debt, onDismiss: () -> Unit, onConfirm: (Long, Stri
             TextButton(onClick = {
                 val v = amountToMinor(amount)
                 if (v == null || v <= 0) error = true else onConfirm(v, note.trim(), record)
-            }) { Text("Lưu") }
+            }) { Text(t("Lưu")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Hủy") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Hủy")) } },
     )
 }

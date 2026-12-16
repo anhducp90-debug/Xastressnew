@@ -6,6 +6,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import com.chitieu.app.I18n
 import com.chitieu.app.data.AppSettings
 import com.chitieu.app.data.CurrencyDef
 import java.util.Date
@@ -22,8 +23,11 @@ object Fmt {
     private var ctx: Context? = null
     fun init(context: Context) { ctx = context.applicationContext }
     fun is24h(): Boolean = ctx?.let { SysDateFormat.is24HourFormat(it) } ?: true
-    fun date(ms: Long): String = ctx?.let { SysDateFormat.getDateFormat(it).format(Date(ms)) } ?: Date(ms).toString()
-    fun time(ms: Long): String = ctx?.let { SysDateFormat.getTimeFormat(it).format(Date(ms)) } ?: ""
+    // Định dạng theo ngôn ngữ của app (+ quốc gia của máy), kiểu 12h/24h theo cài đặt hệ thống
+    fun date(ms: Long): String =
+        java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT, I18n.locale).format(Date(ms))
+    fun time(ms: Long): String =
+        SysDateFormat.format(SysDateFormat.getBestDateTimePattern(I18n.locale, if (is24h()) "Hm" else "hma"), ms).toString()
 }
 
 fun date(ms: Long): String = Fmt.date(ms)
@@ -50,7 +54,8 @@ fun money(minor: Long, c: CurrencyDef = AppSettings.currency): String {
     } else {
         groupDigits(a / 100, c.group) + c.decimalSep + (a % 100).toString().padStart(2, '0')
     }
-    val withSymbol = if (c.symbolBefore) c.symbol + body else "$body ${c.symbol}"
+    // Ký hiệu bằng chữ ("CHF", "Rp", "RM") cần dấu cách: "CHF 12.50"; ký hiệu như "$", "₹" thì viết liền
+    val withSymbol = if (c.symbolBefore) c.symbol + (if (c.symbol.last().isLetter()) "\u00A0" else "") + body else "$body ${c.symbol}"
     return (if (minor < 0) "-" else "") + withSymbol
 }
 

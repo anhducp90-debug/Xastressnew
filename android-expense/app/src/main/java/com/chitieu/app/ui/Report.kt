@@ -1,13 +1,19 @@
 package com.chitieu.app.ui
 
+import com.chitieu.app.I18n
+import com.chitieu.app.t
+import com.chitieu.app.tk
 import com.chitieu.app.data.Repository
 import com.chitieu.app.data.Transaction
 import com.chitieu.app.data.TxType
 import java.util.Calendar
 
-enum class ReportKind(val label: String, val previousLabel: String) {
-    WEEK("Tuần", "tuần trước"),
-    MONTH("Tháng", "tháng trước"),
+enum class ReportKind(private val labelKey: String, private val previousKey: String) {
+    WEEK(tk("Tuần"), tk("tuần trước")),
+    MONTH(tk("Tháng"), tk("tháng trước"));
+
+    val label: String get() = t(labelKey)
+    val previousLabel: String get() = t(previousKey)
 }
 
 /** Khoảng thời gian [start, end) của một tuần (thứ Hai–Chủ nhật) hoặc một tháng, theo giờ máy. */
@@ -109,24 +115,31 @@ object ReportBuilder {
         }
 }
 
-/** "08/12 – 14/12" hoặc "Tháng 12/2026". */
+/** "08/12 – 14/12" hoặc "Tháng 12/2026" (tiếng Việt) / "December 2026" (ngôn ngữ khác, theo CLDR). */
 fun ReportRange.title(): String = if (kind == ReportKind.WEEK) {
     "${shortDate(start)} – ${shortDate(end - 1)}"
-} else {
+} else if (I18n.lang == I18n.SOURCE) {
     val c = Calendar.getInstance().apply { timeInMillis = start }
     "Tháng ${c.get(Calendar.MONTH) + 1}/${c.get(Calendar.YEAR)}"
+} else {
+    pattern("LLLLyyyy", start).replaceFirstChar { it.titlecase(I18n.locale) }
 }
 
 /** Nhãn ngắn dưới cột biểu đồ. */
-fun ReportRange.shortLabel(): String = if (kind == ReportKind.WEEK) shortDate(start) else {
+fun ReportRange.shortLabel(): String = if (kind == ReportKind.WEEK) shortDate(start) else if (I18n.lang == I18n.SOURCE) {
     val c = Calendar.getInstance().apply { timeInMillis = start }
     "T${c.get(Calendar.MONTH) + 1}"
+} else {
+    pattern("LLL", start).trimEnd('.').replaceFirstChar { it.titlecase(I18n.locale) }
 }
 
-private fun shortDate(ms: Long): String {
+private fun pattern(skeleton: String, ms: Long): String =
+    java.text.SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(I18n.locale, skeleton), I18n.locale).format(java.util.Date(ms))
+
+private fun shortDate(ms: Long): String = if (I18n.lang == I18n.SOURCE) {
     val c = Calendar.getInstance().apply { timeInMillis = ms }
-    return "%02d/%02d".format(c.get(Calendar.DAY_OF_MONTH), c.get(Calendar.MONTH) + 1)
-}
+    "%02d/%02d".format(c.get(Calendar.DAY_OF_MONTH), c.get(Calendar.MONTH) + 1)
+} else pattern("ddMM", ms)
 
 /** Phần trăm thay đổi so với kỳ trước, null nếu kỳ trước bằng 0. */
 fun percentChange(now: Long, before: Long): Int? =

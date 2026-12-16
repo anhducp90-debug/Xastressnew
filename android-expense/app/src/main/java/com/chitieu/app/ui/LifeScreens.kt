@@ -1,5 +1,6 @@
 package com.chitieu.app.ui
 
+import com.chitieu.app.t
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -1057,9 +1058,9 @@ fun LifeInviteCard(onEnable: () -> Unit, onDismiss: () -> Unit) {
 @Composable
 fun HomeQuickLinks(onBudget: () -> Unit, onGoals: () -> Unit, onDebts: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        QuickLink("Ngân sách", Icons.Default.PieChart, Modifier.weight(1f), onBudget)
-        QuickLink("Mục tiêu", Icons.Default.Flag, Modifier.weight(1f), onGoals)
-        QuickLink("Sổ nợ", Icons.Default.Handshake, Modifier.weight(1f), onDebts)
+        QuickLink(t("Ngân sách"), Icons.Default.PieChart, Modifier.weight(1f), onBudget)
+        QuickLink(t("Mục tiêu"), Icons.Default.Flag, Modifier.weight(1f), onGoals)
+        QuickLink(t("Sổ nợ"), Icons.Default.Handshake, Modifier.weight(1f), onDebts)
     }
 }
 

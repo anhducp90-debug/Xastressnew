@@ -24,9 +24,10 @@ Wimmi (thú đồng hành) · cấp & XP · nhiệm vụ ngày/tuần dựa trê
 - **Quyết toán**: tổng hợp kỳ, hỏi có chuyển số dư/nợ sang kỳ sau không (có → ghi "Dư/Nợ kỳ trước"; không → kỳ mới bắt đầu từ 0).
 - **Lịch sử quyết toán**: xem lại từng kỳ đã chốt.
 - **Ngày giờ theo hệ thống**: múi giờ, định dạng ngày và kiểu 12h/24h theo cài đặt của điện thoại.
-- **Đơn vị tiền tệ** (Cài đặt): VND, USD, EUR, GBP, JPY, KRW, CNY, THB, SGD, AUD. Chỉ đổi cách hiển thị, không quy đổi theo tỷ giá.
+- **Ngôn ngữ** (Cài đặt → Ngôn ngữ): Tiếng Việt, English, Русский; mặc định theo điện thoại (ngôn ngữ chưa hỗ trợ → English). Ngày tháng hiển thị theo ngôn ngữ đã chọn.
+- **Đơn vị tiền tệ** (Cài đặt): hơn 50 loại (VND, RUB, USD, EUR, GBP, INR, IDR, THB, BRL, MXN, TRY, PLN, UAH, KZT, CHF…). Máy mới cài tự chọn theo quốc gia của điện thoại. Chỉ đổi cách hiển thị, không quy đổi theo tỷ giá.
 - **Khoá bằng mã PIN** (4–6 số): hỏi PIN khi mở app hoặc khi quay lại sau hơn 30 giây. PIN chỉ được lưu dưới dạng hash. Nhập sai 5 lần phải chờ 30 giây. Quên PIN thì phải xoá dữ liệu app.
-- **Nhận diện thu/chi từ thông báo**: đọc thông báo của các app bạn chọn (ngân hàng, ví điện tử, tin nhắn SMS), tự nhận ra số tiền, thu hay chi, và nội dung chuyển khoản. Giao dịch hiện ở thẻ "Phát hiện từ thông báo" để bạn bấm ✓ thêm, ✕ bỏ qua hoặc sửa trước khi thêm. Có thể bật chế độ tự động thêm. Bỏ qua OTP, khuyến mãi và thông báo chỉ báo số dư.
+- **Nhận diện thu/chi từ thông báo**: đọc thông báo của các app bạn chọn (ngân hàng, ví điện tử, tin nhắn SMS), tự nhận ra số tiền, loại tiền, thu hay chi, và nội dung chuyển khoản. Hiểu thông báo ngân hàng nhiều quốc gia: định dạng số `1,234.56` / `1.234,56` / `1 234,56` / `1'234.50` / `1,23,456` (Ấn Độ), ký hiệu/mã tiền đứng trước hoặc sau, từ khoá thu/chi bằng ~15 ngôn ngữ (Việt, Anh, Nga, Ukraina, Đức, Pháp, Tây Ban Nha, Bồ Đào Nha, Ý, Ba Lan, Thổ Nhĩ Kỳ, Indonesia/Malaysia, Thái, Trung, Nhật, Hàn). Giao dịch khác loại tiền của app được ghi kèm mã tiền (VD "Starbucks (USD)"). Giao dịch hiện ở thẻ "Phát hiện từ thông báo" để bạn bấm ✓ thêm, ✕ bỏ qua hoặc sửa trước khi thêm. Có thể bật chế độ tự động thêm. Bỏ qua OTP, khuyến mãi và thông báo chỉ báo số dư.
 
 ### Bật đọc thông báo
 1. Cài đặt (biểu tượng bánh răng) → tick các app ngân hàng/ví cần theo dõi (app có chữ "Gợi ý" được xếp lên đầu).
@@ -45,6 +46,12 @@ Có 2 bản, cùng mã app và khoá ký nên cài đè lên nhau, giữ nguyên
 - Yêu cầu Android 9 trở lên. Bản mới cài đè lên bản cũ và giữ nguyên dữ liệu.
 
 APK được ký bằng debug key để dùng cá nhân. **Gỡ app sẽ xoá toàn bộ dữ liệu.**
+
+## Đa ngôn ngữ (dành cho lập trình)
+- Chuỗi gốc tiếng Việt chính là khoá: `t("Cài đặt")`, có tham số `t("Còn {0} ngày", n)`. Giá trị khởi tạo một lần (enum, danh mục) dùng `tk("…")` và dịch khi hiển thị.
+- Bản dịch: `app/src/main/assets/i18n/en.json`, `ru.json`. Số nhiều theo CLDR: `{"one": "…", "other": "…"}` (tiếng Nga thêm `few`, `many`).
+- Thêm ngôn ngữ: tạo `assets/i18n/<mã>.json` và thêm một dòng vào `I18n.LANGUAGES`. Test `I18nTest` báo chuỗi nào còn thiếu bản dịch hoặc sai `{0}`.
+- Game WIMM LIFE (đang tạm dừng) chưa được dịch.
 
 ## Kiểm thử
 `./gradlew testFullDebugUnitTest`: tổng thu chi, quyết toán, nâng cấp dữ liệu từ bản 1.0, nhận diện thông báo của nhiều ngân hàng/ví, định dạng tiền tệ.

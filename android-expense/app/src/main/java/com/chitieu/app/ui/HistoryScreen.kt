@@ -1,5 +1,6 @@
 package com.chitieu.app.ui
 
+import com.chitieu.app.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -60,9 +61,9 @@ fun HistoryScreen(repo: Repository, onBack: () -> Unit, onOpen: (Long) -> Unit) 
         topBar = {
             TopAppBar(
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = Wimm.colors.ivory),
-                title = { Text("Lịch sử quyết toán") },
+                title = { Text(t("Lịch sử quyết toán")) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Quay lại")) }
                 },
             )
         },
@@ -72,7 +73,7 @@ fun HistoryScreen(repo: Repository, onBack: () -> Unit, onOpen: (Long) -> Unit) 
             if (list.isEmpty()) {
                 item {
                     Text(
-                        "Chưa có kỳ nào được quyết toán.",
+                        t("Chưa có kỳ nào được quyết toán."),
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth().padding(32.dp),
@@ -98,22 +99,22 @@ private fun PeriodSummary(p: Period, modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(6.dp))
         if (p.carryIn != 0L) {
-            SummaryLine(if (p.carryIn < 0) "Nợ kỳ trước" else "Dư kỳ trước", signedMoney(p.carryIn))
+            SummaryLine(if (p.carryIn < 0) t("Nợ kỳ trước") else t("Dư kỳ trước"), signedMoney(p.carryIn))
         }
-        SummaryLine("Tổng thu", money(p.totalIncome), IncomeColor)
-        SummaryLine("Tổng chi", money(p.totalExpense), ExpenseColor)
+        SummaryLine(t("Tổng thu"), money(p.totalIncome), IncomeColor)
+        SummaryLine(t("Tổng chi"), money(p.totalExpense), ExpenseColor)
         SummaryLine(
-            "Còn lại",
+            t("Còn lại"),
             money(p.balance),
             if (p.balance < 0) ExpenseColor else IncomeColor,
             bold = true,
         )
         Text(
             when {
-                p.balance == 0L -> "Kết thúc với số dư 0 đ"
-                p.carriedOver && p.balance < 0 -> "Đã ghi nợ sang kỳ sau"
-                p.carriedOver -> "Đã chuyển số dư sang kỳ sau"
-                else -> "Không chuyển sang kỳ sau"
+                p.balance == 0L -> t("Kết thúc với số dư {0}", money(0))
+                p.carriedOver && p.balance < 0 -> t("Đã ghi nợ sang kỳ sau")
+                p.carriedOver -> t("Đã chuyển số dư sang kỳ sau")
+                else -> t("Không chuyển sang kỳ sau")
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -135,9 +136,9 @@ fun PeriodDetailScreen(repo: Repository, periodId: Long, onBack: () -> Unit, onI
         topBar = {
             TopAppBar(
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = Wimm.colors.ivory),
-                title = { Text("Chi tiết kỳ") },
+                title = { Text(t("Chi tiết kỳ")) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Quay lại") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Quay lại")) }
                 },
             )
         },
@@ -183,7 +184,7 @@ fun ImageViewerScreen(path: String, onBack: () -> Unit) {
             contentScale = ContentScale.Fit,
         )
         IconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(8.dp)) {
-            Icon(Icons.Default.Close, contentDescription = "Đóng", tint = Color.White)
+            Icon(Icons.Default.Close, contentDescription = t("Đóng"), tint = Color.White)
         }
     }
 }

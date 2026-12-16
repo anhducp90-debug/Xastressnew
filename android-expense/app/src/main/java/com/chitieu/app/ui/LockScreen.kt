@@ -1,5 +1,6 @@
 package com.chitieu.app.ui
 
+import com.chitieu.app.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -127,8 +128,8 @@ fun PinPad(
                             ),
                         ) {
                             when (k) {
-                                "⌫" -> Icon(Icons.AutoMirrored.Filled.Backspace, "Xoá")
-                                "✓" -> Icon(Icons.Default.Check, "Xác nhận")
+                                "⌫" -> Icon(Icons.AutoMirrored.Filled.Backspace, t("Xoá"))
+                                "✓" -> Icon(Icons.Default.Check, t("Xác nhận"))
                                 else -> Text(k, fontSize = 28.sp, fontWeight = FontWeight.Medium, fontFamily = Inter)
                             }
                         }
@@ -138,7 +139,7 @@ fun PinPad(
             }
             onCancel?.let {
                 Spacer(Modifier.height(8.dp))
-                TextButton(onClick = it) { Text("Hủy") }
+                TextButton(onClick = it) { Text(t("Hủy")) }
             }
         }
     }
@@ -164,7 +165,7 @@ fun VerifyPin(title: String, subtitle: String?, onSuccess: () -> Unit, onCancel:
     PinPad(
         title = title,
         subtitle = subtitle,
-        error = if (waiting) "Nhập sai quá nhiều lần. Thử lại sau ${(lockedUntil - now + 999) / 1000} giây" else error,
+        error = if (waiting) t("Nhập sai quá nhiều lần. Thử lại sau {0} giây", (lockedUntil - now + 999) / 1000) else error,
         autoLength = AppSettings.pinLength,
         enabled = !waiting,
         resetKey = attempt,
@@ -177,7 +178,7 @@ fun VerifyPin(title: String, subtitle: String?, onSuccess: () -> Unit, onCancel:
                 AppSettings.failedAttempts = failed
                 if (failed % 5 == 0) AppSettings.lockoutUntil = System.currentTimeMillis() + 30_000
                 now = System.currentTimeMillis()
-                error = "Mã PIN không đúng"
+                error = t("Mã PIN không đúng")
                 attempt++
             }
         },
@@ -192,8 +193,8 @@ fun SetupPin(onDone: (String) -> Unit, onCancel: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var step by remember { mutableStateOf(0) }
     PinPad(
-        title = if (first == null) "Đặt mã PIN mới" else "Nhập lại mã PIN",
-        subtitle = if (first == null) "Từ $PIN_MIN đến $PIN_MAX chữ số, rồi bấm ✓" else "Để xác nhận",
+        title = if (first == null) t("Đặt mã PIN mới") else t("Nhập lại mã PIN"),
+        subtitle = if (first == null) t("Từ {0} đến {1} chữ số, rồi bấm ✓", PIN_MIN, PIN_MAX) else t("Để xác nhận"),
         error = error,
         autoLength = first?.length,
         resetKey = step,
@@ -202,7 +203,7 @@ fun SetupPin(onDone: (String) -> Unit, onCancel: () -> Unit) {
             when {
                 f == null -> { first = pin; error = null }
                 f == pin -> onDone(pin)
-                else -> { first = null; error = "Hai lần nhập không khớp, hãy đặt lại" }
+                else -> { first = null; error = t("Hai lần nhập không khớp, hãy đặt lại") }
             }
             step++
         },
