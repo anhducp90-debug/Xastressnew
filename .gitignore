@@ -5,3 +5,6 @@ dist/
 *.user
 .vs/
 TestResults/
+*.pfx
+*.pem
+*.key

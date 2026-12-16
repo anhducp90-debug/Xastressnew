@@ -48,6 +48,29 @@ dotnet publish src/SmartCleaner.App/SmartCleaner.App.csproj -c Release -o dist
 
 CI (`.github/workflows/build.yml`) chạy trên `windows-latest`: unit test → smoke test quét ổ C: thật (chỉ phát hiện, không xoá) → publish exe → mở app, bấm Quét, chụp màn hình từng tab → tải lên artifact.
 
+## Ký số (Authenticode)
+
+Bản exe được ký **SHA-256 Authenticode**, kèm **dấu thời gian RFC 3161** của DigiCert. Nhờ có dấu thời gian, chữ ký vẫn hợp lệ sau khi chứng thư hết hạn.
+
+| Loại chứng thư | Kết quả trên Windows |
+|---|---|
+| **Tự ký** (`signing/SmartCleaner-SelfSigned.cer`, hiện đang dùng) | Đảm bảo exe không bị sửa đổi. Hiện "SmartCleaner (Self-Signed)" là nhà phát hành hợp lệ **chỉ trên máy đã chạy** `signing/install-trust.ps1` (với quyền Admin). Trên máy khác vẫn hiện "Unknown publisher", và SmartScreen vẫn cảnh báo. |
+| **OV/EV do CA cấp** (Sectigo, DigiCert, GlobalSign, SSL.com…) hoặc **Azure Trusted Signing** | Windows tin cậy trên mọi máy. Với EV hoặc Trusted Signing, SmartScreen gần như không cảnh báo ngay từ đầu; với OV, cảnh báo giảm dần khi có đủ lượt tải. |
+
+Ký lại bằng chứng thư của bạn:
+
+```bash
+# Linux/macOS (osslsigncode)
+SIGN_PFX=cert.pfx SIGN_PFX_PASSWORD='...' scripts/sign.sh dist/SmartCleaner.exe
+```
+```powershell
+# Windows (signtool – Windows SDK); -Thumbprint dùng cho chứng thư EV trên token/HSM
+./scripts/sign.ps1 -Pfx cert.pfx -Password (Read-Host -AsSecureString)
+./scripts/sign.ps1 -Thumbprint <SHA1>
+```
+
+CI tự ký nếu repo có secret `SIGN_PFX_BASE64` (nội dung `.pfx` mã hoá base64) và `SIGN_PFX_PASSWORD`. **Không bao giờ commit tệp `.pfx` vào repo.**
+
 ## Cấu trúc
 
 ```
