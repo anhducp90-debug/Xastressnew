@@ -79,6 +79,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.chitieu.app.data.Images
+import com.chitieu.app.data.DebtLink
+import com.chitieu.app.data.DebtDirection
+import com.chitieu.app.data.DebtDetector
+import com.chitieu.app.data.DebtAction
+import com.chitieu.app.data.Debt
+import androidx.compose.material.icons.filled.Handshake
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.FilterChip
 import com.chitieu.app.data.Repository
 import com.chitieu.app.data.Transaction
 import com.chitieu.app.data.TxType
@@ -118,7 +126,22 @@ fun EditScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     var amountError by remember { mutableStateOf(false) }
 
+    // ---- Sổ nợ: cho mượn = chi, đi vay = thu, trả nợ ghi vào khoản đang mở ----
+    var openDebts by remember { mutableStateOf<List<Debt>>(emptyList()) }
+    var link by remember { mutableStateOf<DebtLink?>(null) }
+    var debtMode by remember { mutableStateOf(DebtMode.NONE) }
+    var debtTouched by remember { mutableStateOf(false) }
+    var person by remember { mutableStateOf("") }
+    var personTouched by remember { mutableStateOf(false) }
+    var personError by remember { mutableStateOf(false) }
+    var dueAt by remember { mutableStateOf<Long?>(null) }
+    var showDue by remember { mutableStateOf(false) }
+    var repayId by remember { mutableStateOf<Long?>(null) }
+    val repayCandidates = openDebts.filter { it.direction == DebtDetector.directionFor(type, repay = true) }
+
     LaunchedEffect(txId, pendingId) {
+        openDebts = repo.openDebts()
+        if (txId != null) link = repo.debtLink(txId)
         if (txId != null) {
             repo.transaction(txId)?.let {
                 original = it
@@ -137,6 +160,25 @@ fun EditScreen(
             }
         }
         loaded = true
+    }
+
+    // Tự đoán từ nội dung (VD "Cho Minh mượn", "Vay chị Lan", "Олег вернул долг") cho tới khi người dùng tự chọn
+    LaunchedEffect(note, type, openDebts, loaded) {
+        if (!loaded || link != null || txId != null || debtTouched) return@LaunchedEffect
+        when (val a = DebtDetector.detect(type, amountToMinor(amount) ?: 0, note, openDebts, strict = false)) {
+            DebtAction.None -> debtMode = DebtMode.NONE
+            is DebtAction.NewDebt -> {
+                debtMode = DebtMode.NEW
+                if (!personTouched && a.person.isNotBlank()) person = a.person
+            }
+            is DebtAction.Repay -> { debtMode = DebtMode.REPAY; repayId = a.debtId }
+        }
+    }
+    LaunchedEffect(type, repayCandidates.size) {
+        if (debtMode == DebtMode.REPAY && repayCandidates.none { it.id == repayId }) {
+            repayId = repayCandidates.singleOrNull()?.id
+            if (repayCandidates.isEmpty()) debtMode = DebtMode.NONE
+        }
     }
 
     fun cancel() {
@@ -177,9 +219,18 @@ fun EditScreen(
             amountError = true
             return
         }
+        val action = when {
+            link != null || original != null -> DebtAction.None
+            debtMode == DebtMode.NEW -> {
+                if (person.isBlank()) { personError = true; return }
+                DebtAction.NewDebt(person.trim(), dueAt)
+            }
+            debtMode == DebtMode.REPAY && repayId != null -> DebtAction.Repay(repayId!!)
+            else -> DebtAction.None
+        }
         scope.launch {
             val periodId = original?.periodId ?: repo.currentPeriod().id
-            repo.save(
+            repo.saveWithDebt(
                 Transaction(
                     id = original?.id ?: 0,
                     periodId = periodId,
@@ -188,7 +239,8 @@ fun EditScreen(
                     note = note.trim(),
                     createdAt = createdAt,
                     imagePath = if (income) null else imagePath,
-                )
+                ),
+                action,
             )
             pendingId?.let { repo.resolvePending(it) }
             if (original == null) Praise.show(t("Tuyệt vời! Bạn đang làm chủ tiền của mình."), Mood.HAPPY)
@@ -245,7 +297,8 @@ fun EditScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            PillToggle(listOf(t("Thu"), t("Chi")), if (income) 0 else 1, { type = if (it == 0) TxType.INCOME else TxType.EXPENSE })
+            // Khoản đã gắn Sổ nợ không đổi Thu ↔ Chi được (xoá rồi tạo lại nếu cần)
+            PillToggle(listOf(t("Thu"), t("Chi")), if (income) 0 else 1, { if (link == null) type = if (it == 0) TxType.INCOME else TxType.EXPENSE })
             PremiumCard(Modifier.fillMaxWidth(), padding = 16.dp) {
             OutlinedTextField(
                 value = amount,
@@ -288,6 +341,22 @@ fun EditScreen(
                     Text(time(createdAt), maxLines = 1)
                 }
             }
+
+            DebtSection(
+                income = income,
+                link = link,
+                mode = debtMode,
+                onMode = { debtMode = it; debtTouched = true },
+                person = person,
+                onPerson = { person = it; personTouched = true; personError = false },
+                personError = personError,
+                dueAt = dueAt,
+                onPickDue = { showDue = true },
+                onClearDue = { dueAt = null },
+                candidates = repayCandidates,
+                repayId = repayId,
+                onRepay = { repayId = it; debtTouched = true },
+            )
 
             if (!income) {
                 Text(t("Ảnh hóa đơn"), style = MaterialTheme.typography.titleMedium, color = Wimm.colors.ink)
@@ -379,6 +448,22 @@ fun EditScreen(
         }
     }
 
+    if (showDue) {
+        val state = rememberDatePickerState(initialSelectedDateMillis = toUtcMidnight(dueAt ?: (System.currentTimeMillis() + 30 * 86_400_000L)))
+        DatePickerDialog(
+            onDismissRequest = { showDue = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { dueAt = withDate(createdAt, it) }
+                    showDue = false
+                }) { Text(t("Chọn")) }
+            },
+            dismissButton = { TextButton(onClick = { showDue = false }) { Text(t("Hủy")) } },
+        ) {
+            DatePicker(state)
+        }
+    }
+
     if (showTime) {
         val cal = Calendar.getInstance().apply { timeInMillis = createdAt }
         val state = rememberTimePickerState(
@@ -408,7 +493,15 @@ fun EditScreen(
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(t("Xoá giao dịch?")) },
-            text = { Text(t("Giao dịch và ảnh đính kèm sẽ bị xoá vĩnh viễn.")) },
+            text = {
+                Text(
+                    t("Giao dịch và ảnh đính kèm sẽ bị xoá vĩnh viễn.") + when {
+                        link == null -> ""
+                        link!!.paymentId == null -> "\n\n" + t("Khoản nợ \"{0}\" trong Sổ nợ cũng sẽ bị xoá.", link!!.debt.person)
+                        else -> "\n\n" + t("Lần trả nợ này trong Sổ nợ cũng sẽ bị xoá.")
+                    }
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
@@ -421,6 +514,104 @@ fun EditScreen(
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(t("Hủy")) } },
         )
+    }
+}
+
+private enum class DebtMode { NONE, NEW, REPAY }
+
+/** Mục "Sổ nợ" trong màn hình Thu/Chi. */
+@Composable
+private fun DebtSection(
+    income: Boolean,
+    link: DebtLink?,
+    mode: DebtMode,
+    onMode: (DebtMode) -> Unit,
+    person: String,
+    onPerson: (String) -> Unit,
+    personError: Boolean,
+    dueAt: Long?,
+    onPickDue: () -> Unit,
+    onClearDue: () -> Unit,
+    candidates: List<Debt>,
+    repayId: Long?,
+    onRepay: (Long) -> Unit,
+) {
+    val c = Wimm.colors
+    PremiumCard(Modifier.fillMaxWidth(), padding = 16.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Handshake, null, tint = c.goldDeep, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(t("Sổ nợ"), style = MaterialTheme.typography.titleMedium, color = c.ink)
+        }
+        if (link != null) {
+            val d = link.debt
+            Text(
+                when {
+                    link.paymentId != null && d.direction == DebtDirection.OWED_TO_ME -> t("Đã ghi: {0} trả nợ bạn", d.person)
+                    link.paymentId != null -> t("Đã ghi: bạn trả nợ {0}", d.person)
+                    d.direction == DebtDirection.OWED_TO_ME -> t("Đã ghi: {0} nợ bạn", d.person)
+                    else -> t("Đã ghi: bạn nợ {0}", d.person)
+                },
+                style = MaterialTheme.typography.bodyLarge, color = c.ink, modifier = Modifier.padding(top = 8.dp),
+            )
+            Text(
+                t("Còn lại {0}", money(d.remaining)) + " · " + t("Sửa số tiền hoặc ngày ở đây thì Sổ nợ cập nhật theo."),
+                style = MaterialTheme.typography.bodySmall, color = c.inkMuted,
+            )
+            return@PremiumCard
+        }
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(mode == DebtMode.NONE, { onMode(DebtMode.NONE) }, { Text(t("Không")) })
+            FilterChip(mode == DebtMode.NEW, { onMode(DebtMode.NEW) }, { Text(if (income) t("Đi vay") else t("Cho mượn")) })
+            if (candidates.isNotEmpty()) {
+                FilterChip(mode == DebtMode.REPAY, { onMode(DebtMode.REPAY) }, { Text(if (income) t("Được trả nợ") else t("Trả nợ")) })
+            }
+        }
+        when (mode) {
+            DebtMode.NONE -> Text(
+                t("Cho mượn là một khoản chi, đi vay là một khoản thu — chọn để ghi luôn vào Sổ nợ."),
+                style = MaterialTheme.typography.bodySmall, color = c.inkMuted, modifier = Modifier.padding(top = 6.dp),
+            )
+            DebtMode.NEW -> {
+                OutlinedTextField(
+                    value = person,
+                    onValueChange = onPerson,
+                    label = { Text(if (income) t("Bạn vay của ai?") else t("Ai mượn tiền?")) },
+                    isError = personError,
+                    supportingText = if (personError) ({ Text(t("Nhập tên người")) }) else null,
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onPickDue) {
+                        Icon(Icons.Default.CalendarMonth, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (dueAt == null) t("Hạn trả") else t("Hạn: {0}", date(dueAt)))
+                    }
+                    if (dueAt != null) TextButton(onClick = onClearDue) { Text(t("Bỏ hạn trả")) }
+                }
+                Text(
+                    if (income) t("Sẽ ghi vào Sổ nợ: bạn nợ {0}.", person.ifBlank { "…" })
+                    else t("Sẽ ghi vào Sổ nợ: {0} nợ bạn.", person.ifBlank { "…" }),
+                    style = MaterialTheme.typography.bodySmall, color = c.inkMuted,
+                )
+            }
+            DebtMode.REPAY -> Column(Modifier.padding(top = 4.dp)) {
+                candidates.forEach { d ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onRepay(d.id) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = repayId == d.id, onClick = { onRepay(d.id) })
+                        Column(Modifier.weight(1f)) {
+                            Text(d.person, style = MaterialTheme.typography.bodyLarge, color = c.ink)
+                            Text(t("Còn lại {0}", money(d.remaining)), style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

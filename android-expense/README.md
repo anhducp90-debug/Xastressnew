@@ -17,7 +17,8 @@ Wimmi (thú đồng hành) · cấp & XP · nhiệm vụ ngày/tuần dựa trê
 ## Tính năng
 - **Ngân sách** tháng (ngân sách ngày tự tính) và **Mục tiêu tiết kiệm** (góp = để dành một phần số dư, không tạo giao dịch).
 - **Tổng kết "Tiền đi đâu mất rồi?"** (theo tuần/tháng): đã kiếm được bao nhiêu, tiền đã đi đâu (theo danh mục tự nhận biết), khoản chi lớn nhất, nhóm chi tăng mạnh, tài sản ròng, biểu đồ thu chi 6 kỳ. Tự gửi thông báo tổng kết lúc 20:00 Chủ nhật và ngày cuối tháng (tắt được trong Cài đặt).
-- **Sổ nợ**: ai nợ mình / mình nợ ai, hạn trả, số đã trả và còn lại, lịch sử trả; tuỳ chọn ghi luôn vào thu/chi của kỳ; nhắc khi sắp/đã quá hạn; tóm tắt sổ nợ khi Quyết toán.
+- **Sổ nợ**: ai nợ mình / mình nợ ai, hạn trả, số đã trả và còn lại, lịch sử trả; nhắc khi sắp/đã quá hạn; tóm tắt sổ nợ khi Quyết toán.
+- **Thu/chi ↔ Sổ nợ tự đồng bộ**: cho mượn = một khoản CHI, đi vay = một khoản THU, được trả / trả nợ = THU / CHI. Ghi thu/chi có nội dung như "Cho Minh mượn", "Vay chị Lan", "Lent to John", "Занял у Ивана", "Олег вернул долг" thì app tự chọn sẵn và đưa vào Sổ nợ (màn hình Thu/Chi có mục **Sổ nợ** để chỉnh). Thông báo ngân hàng được thêm tự động hoặc bấm ✓ cũng được nhận diện (trả nợ chỉ khi tên người khớp và không vượt số còn nợ). Sửa số tiền/ngày ở một bên thì bên kia đổi theo; xoá khoản thu/chi thì khoản nợ hoặc lần trả gắn với nó bị xoá theo.
 - **Sức khỏe tài chính 0–100**: Tiết kiệm (35) + Kiểm soát chi (20) + Nợ (25) + Quỹ dự phòng (20), tính trên 30 ngày gần nhất, kèm gợi ý.
 - **Dashboard**: tổng thu, tổng chi, số tiền còn lại của kỳ hiện tại (kèm dư/nợ kỳ trước), 3 nút **Thu / Chi / Quyết toán**, danh sách giao dịch lọc theo Thu/Chi.
 - **Thu / Chi**: số tiền, lý do/nội dung, ngày và giờ (mặc định là giờ hiện tại của máy), chuyển qua lại Thu ↔ Chi. Khoản chi có thể đính kèm ảnh hóa đơn từ thư viện hoặc chụp bằng camera.

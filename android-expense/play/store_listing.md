@@ -121,6 +121,19 @@ WIMM – Where Is My Money показывает, откуда приходят �
 Русский, English, Tiếng Việt. Более 50 валют.
 ```
 
+## Ghi chú phát hành (release notes) — 5.4
+```
+<vi-VN>
+Cho mượn được ghi là khoản chi, đi vay là khoản thu và tự đưa vào Sổ nợ. Trả nợ tự cập nhật số còn nợ. Sửa hoặc xoá ở một bên, bên kia đổi theo.
+</vi-VN>
+<en-US>
+Lending is recorded as an expense and borrowing as income, and both go straight into Debts. Repayments update what's still owed. Edits and deletions stay in sync both ways.
+</en-US>
+<ru-RU>
+Выданный долг записывается как расход, полученный — как доход, и оба сразу попадают в «Долги». Возвраты уменьшают остаток долга. Изменения и удаления синхронизируются в обе стороны.
+</ru-RU>
+```
+
 ## Ghi chú phát hành (release notes) — 5.3
 ```
 <vi-VN>

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.LocalGroceryStore
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Payments
@@ -308,6 +309,12 @@ private val OTHER_EXPENSE = Category(tk("Khác"), Icons.Filled.AccountBalanceWal
 // Từ khoá viết thường, so khớp chuỗi con trên " ghi chú " (có dấu cách hai đầu, nên " bp " chỉ khớp nguyên từ).
 // Nhiều ngôn ngữ: Việt, Anh, Nga và một số thương hiệu/ngân hàng quốc tế phổ biến.
 private val RULES = listOf(
+    // Vay / cho mượn / trả nợ (khoản tạo từ Sổ nợ hoặc tự nhận diện) — đặt đầu để không lẫn với "Chuyển khoản"
+    Rule(Category(tk("Vay & trả nợ"), Icons.Filled.Handshake), null, listOf(
+        "cho vay", "cho mượn", "cho muon", " vay ", "mượn", "trả nợ", "tra no", " nợ ",
+        "lent ", "lend", "loan", "borrow", "repay", "repaid", "paid back", "pay back",
+        "долг", "займ", "заём", "одолжил", "занял", "вернул",
+    )),
     Rule(SALARY, TxType.INCOME, listOf(
         "lương", "luong", "thưởng", "thuong", "salary", "payroll", "wage", "bonus", "paycheck",
         "зарплат", "аванс", "преми", "gehalt", "lohn", "sueldo", "salario", "nómina", "salaire", "stipendio", "salário",
