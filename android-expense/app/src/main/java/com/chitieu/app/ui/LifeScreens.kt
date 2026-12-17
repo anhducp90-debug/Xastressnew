@@ -1,6 +1,9 @@
 package com.chitieu.app.ui
 
 import com.chitieu.app.t
+import com.chitieu.app.life.ItemIcon2D
+import com.chitieu.app.life.Pet2DPortrait
+import com.chitieu.app.life.Pet2D
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -261,7 +264,7 @@ fun LifeOnboarding(repo: Repository, onDone: () -> Unit, onLater: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Box(Modifier.size(240.dp).clip(RoundedCornerShape(40.dp))) {
                 RoomBackground("room_ivory", Modifier.fillMaxSize())
-                Pet3D(wimmi, "baby", wimmi.defaultEquipment, cat, Modifier.fillMaxSize(), ctl, interactive = false)
+                Pet2D(wimmi, "baby", wimmi.defaultEquipment, Modifier.fillMaxSize(), ctl)
             }
             Spacer(Modifier.height(24.dp))
             val (title, body) = when (step) {
@@ -316,7 +319,7 @@ fun WimmiScreen(repo: Repository, refreshKey: Int, onHistory: () -> Unit, onDisa
     var reload by remember { mutableIntStateOf(0) }
     var section by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(refreshKey, external, reload) {
-        runCatching { loadLife(repo, cat) }.onSuccess { life = it; error = null }.onFailure { error = it.message ?: "Lỗi không xác định" }
+        runCatching { loadLife(repo, cat) }.onSuccess { life = it; error = null }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; error = it.message ?: "Lỗi không xác định" }
     }
     error?.let { e -> ErrorState("Không tải được WIMM LIFE", e) { reload++ }; return }
     val l = life ?: run { LoadingState(); return }
@@ -381,14 +384,13 @@ private fun PetHome(repo: Repository, cat: Catalog, l: LifeSnapshot, onChanged: 
     var expression by remember { mutableStateOf("relaxed") }
     var sleeping by remember { mutableStateOf(false) }
     var rename by remember { mutableStateOf(false) }
-    val legendHeight = 2.45f // khung cố định: thú nhỏ ở Baby và lớn dần khi tiến hoá
     LaunchedEffect(l.pet.id) { ctl.play("wave"); expression = "happy" }
     PremiumCard(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(330.dp)) {
             RoomBackground(l.room, Modifier.fillMaxSize())
-            Pet3D(
-                l.pet, l.stage.id, l.equipped, cat, Modifier.fillMaxSize(), ctl,
-                furniture = l.furniture, frameHeight = legendHeight,
+            Pet2D(
+                l.pet, l.stage.id, l.equipped, Modifier.fillMaxSize(), ctl,
+                furniture = l.furniture, expression = expression,
                 onTap = { ctl.play("jump"); expression = listOf("happy", "excited", "affectionate", "curious").random(); sleeping = false },
             )
             Text(
@@ -396,7 +398,7 @@ private fun PetHome(repo: Repository, cat: Catalog, l: LifeSnapshot, onChanged: 
                 modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).clip(CircleShape).background(c.card.copy(alpha = 0.9f)).padding(horizontal = 10.dp, vertical = 4.dp),
             )
             Text(
-                "Kéo để xoay · chạm để chơi", style = MaterialTheme.typography.labelSmall, color = c.inkMuted,
+                "Chạm để chơi", style = MaterialTheme.typography.labelSmall, color = c.inkMuted,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp),
             )
         }
@@ -540,7 +542,7 @@ private fun CollectionSection(repo: Repository, cat: Catalog, l: LifeSnapshot, o
                     val unlocked = ch.id in l.unlocked
                     PremiumCard(Modifier.weight(1f), padding = 10.dp, onClick = { open = ch }) {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            CharacterPortrait(ch, 84.dp, locked = !unlocked)
+                            Pet2DPortrait(ch, 84.dp, locked = !unlocked)
                             if (!unlocked) Icon(Icons.Default.Lock, "Chưa mở khoá", tint = c.inkMuted, modifier = Modifier.align(Alignment.TopEnd).size(16.dp))
                             if (ch.id == l.pet.id) Icon(Icons.Default.CheckCircle, "Đang đồng hành", tint = c.emerald, modifier = Modifier.align(Alignment.TopEnd).size(18.dp))
                         }
@@ -595,7 +597,7 @@ private fun CharacterSheet(repo: Repository, cat: Catalog, l: LifeSnapshot, ch: 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(20.dp))) {
                     RoomBackground("room_ivory", Modifier.fillMaxSize())
-                    Pet3D(ch, "baby", ch.defaultEquipment, cat, Modifier.fillMaxSize(), ctl)
+                    Pet2D(ch, "baby", ch.defaultEquipment, Modifier.fillMaxSize(), ctl)
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(ch.name.get(), style = MaterialTheme.typography.headlineSmall, color = c.ink)
@@ -629,7 +631,7 @@ private fun EvolutionSection(cat: Catalog, l: LifeSnapshot) {
         PremiumCard(Modifier.fillMaxWidth()) {
             Box(Modifier.fillMaxWidth().height(260.dp)) {
                 RoomBackground(l.room, Modifier.fillMaxSize())
-                Pet3D(l.pet, preview, l.equipped, cat, Modifier.fillMaxSize(), ctl, frameHeight = 2.45f)
+                Pet2D(l.pet, preview, l.equipped, Modifier.fillMaxSize(), ctl)
             }
             Text(
                 "Xem trước: ${Vi.evolution(l.pet.stages.first { it.id == preview }.evolutionName)}",
@@ -674,10 +676,6 @@ private fun InventorySection(repo: Repository, cat: Catalog, l: LifeSnapshot, on
     val scope = rememberCoroutineScope()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
-    var petModel by remember(l.pet.id, l.stage.id) { mutableStateOf<Model?>(null) }
-    LaunchedEffect(l.pet.id, l.stage.id) {
-        petModel = runCatching { AssetCache.model(ctx, l.pet.stageModels.getValue(l.stage.id)) }.getOrNull()
-    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PillToggle(listOf("Trang phục", "Nội thất", "Nền phòng"), tab, { tab = it })
         Text("Gem: ${l.wallet.gems} · Cấp người chơi ${l.player.level}. Gem không có giá trị tiền thật.", style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
@@ -704,14 +702,14 @@ private fun InventorySection(repo: Repository, cat: Catalog, l: LifeSnapshot, on
             }
         } else {
             cat.items.filter { if (tab == 0) it.wearable else !it.wearable }
-                .forEach { item -> ItemCard(repo, cat, l, item, petModel, onMessage = { message = it }, onChanged = onChanged) }
+                .forEach { item -> ItemCard(repo, cat, l, item, onMessage = { message = it }, onChanged = onChanged) }
         }
     }
     message?.let { m -> AlertDialog(onDismissRequest = { message = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } }) }
 }
 
 @Composable
-private fun ItemCard(repo: Repository, cat: Catalog, l: LifeSnapshot, item: ItemDef, petModel: Model?, onMessage: (String) -> Unit, onChanged: () -> Unit) {
+private fun ItemCard(repo: Repository, cat: Catalog, l: LifeSnapshot, item: ItemDef, onMessage: (String) -> Unit, onChanged: () -> Unit) {
     val c = Wimm.colors
     val scope = rememberCoroutineScope()
     val owned = item.id in l.ownedItems
@@ -721,7 +719,7 @@ private fun ItemCard(repo: Repository, cat: Catalog, l: LifeSnapshot, item: Item
     PremiumCard(Modifier.fillMaxWidth(), padding = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(c.ivory), contentAlignment = Alignment.Center) {
-                ItemThumb(item, petModel, Modifier.fillMaxSize())
+                ItemIcon2D(item.id, 64.dp)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -731,7 +729,6 @@ private fun ItemCard(repo: Repository, cat: Catalog, l: LifeSnapshot, item: Item
                     when { owned -> "Đã sở hữu"; !levelOk -> "Mở khoá ở cấp ${item.unlockLevel}"; item.price == 0 -> "Miễn phí"; else -> "${item.price} Gem" },
                     style = MaterialTheme.typography.bodySmall, color = if (owned) c.emerald else c.goldDeep,
                 )
-                if (!item.hasRealModel) Text("Hình tạm · chờ mô hình chính thức", style = MaterialTheme.typography.labelSmall, color = c.inkMuted)
             }
             val label: String
             val action: (suspend () -> Unit)?
@@ -754,27 +751,6 @@ private fun ItemCard(repo: Repository, cat: Catalog, l: LifeSnapshot, item: Item
     }
 }
 
-/** Ảnh thu nhỏ 3D của vật phẩm (icon trong gói hiện là hình giữ chỗ giống nhau). */
-@Composable
-private fun ItemThumb(item: ItemDef, pet: Model?, modifier: Modifier) {
-    val model = remember(item.id, pet) {
-        pet?.let { if (item.wearable) ItemMeshes.wearable(item.id, it) else ItemMeshes.furniture(item.id, it.bounds.sizeY) }
-    }
-    val renderer = remember { PetRenderer() }
-    if (model == null) {
-        Icon(if (item.id == "outfit_signature_scarf") Icons.Default.Star else Icons.Default.EmojiEvents, null, tint = Wimm.colors.gold)
-        return
-    }
-    Canvas(modifier.padding(6.dp)) {
-        val b = model.bounds
-        val pad = (b.maxY - b.minY) * 0.1f
-        val frame = Bounds(b.minX - pad, b.minY - pad, b.minZ, b.maxX + pad, b.maxY + pad, b.maxZ)
-        drawIntoCanvas {
-            renderer.draw(it.nativeCanvas, size.width, size.height, listOf(SceneObject(model, followsPet = false, cull = false)), PetPose(), -0.5f, 0.25f, frame, b.cx, b.cz)
-        }
-    }
-}
-
 // ================================================================ Tab Nhiệm vụ (Mission Center)
 
 @Composable
@@ -789,7 +765,7 @@ fun MissionsScreen(repo: Repository, refreshKey: Int, onDisabled: () -> Unit) {
     var reload by remember { mutableIntStateOf(0) }
     var celebrate by remember { mutableStateOf<Pair<MissionState, ClaimResult>?>(null) }
     LaunchedEffect(refreshKey, external, reload) {
-        runCatching { loadLife(repo, cat) }.onSuccess { life = it; error = null }.onFailure { error = it.message ?: "Lỗi" }
+        runCatching { loadLife(repo, cat) }.onSuccess { life = it; error = null }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; error = it.message ?: "Lỗi" }
     }
     error?.let { e -> ErrorState("Không tải được nhiệm vụ", e) { reload++ }; return }
     val l = life ?: run { LoadingState(); return }
@@ -856,7 +832,7 @@ fun MissionCard(m: MissionState, cat: Catalog, onClaim: (MissionState) -> Unit) 
     PremiumCard(Modifier.fillMaxWidth(), padding = 14.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val unlockChar = m.unlocksCharacter?.let { cat.character(it) }
-            if (unlockChar != null) CharacterPortrait(unlockChar, 40.dp, locked = m.status != MissionStatus.CLAIMED)
+            if (unlockChar != null) Pet2DPortrait(unlockChar, 40.dp, locked = m.status != MissionStatus.CLAIMED)
             else IconBadge(
                 when (m.status) { MissionStatus.LOCKED -> Icons.Default.Lock; MissionStatus.CLAIMED -> Icons.Default.CheckCircle; else -> Icons.Default.Star },
                 if (locked) c.inkMuted else if (m.status == MissionStatus.CLAIMED) c.emerald else c.gold,
@@ -928,7 +904,7 @@ private fun ClaimCelebration(cat: Catalog, l: LifeSnapshot, m: MissionState, r: 
                     Canvas(Modifier.fillMaxSize()) {
                         drawRect(Brush.radialGradient(listOf(Color(0xFFF6E7BF).copy(alpha = glow.value), c.ivory), center = Offset(size.width / 2, size.height / 2), radius = size.width * 0.6f))
                     }
-                    Pet3D(shown, stage, if (newChar != null) newChar.defaultEquipment else l.equipped, cat, Modifier.fillMaxSize(), ctl, interactive = false)
+                    Pet2D(shown, stage, if (newChar != null) newChar.defaultEquipment else l.equipped, Modifier.fillMaxSize(), ctl)
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(title, style = MaterialTheme.typography.headlineSmall, color = c.ink, textAlign = TextAlign.Center)

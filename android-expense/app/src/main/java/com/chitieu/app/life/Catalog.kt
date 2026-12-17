@@ -48,6 +48,8 @@ data class CharacterDef(
     val supportedSlots: List<String>,
     val defaultEquipment: List<String>,
     val assetStatus: String,
+    /** Màu phụ (bụng, mõm) — dùng cho bản 2D vẽ bằng vector. */
+    val secondaryHex: String? = null,
 ) {
     fun stageFor(level: Int): StageDef = stages.lastOrNull { level >= it.minLevel } ?: stages.first()
 }
@@ -162,6 +164,7 @@ class Catalog(
                     species = c.getString("species"), rarity = c.getString("rarity"), description = t(c.optJSONObject("description")),
                     personality = c.optJSONArray("personality_tags")?.strings() ?: emptyList(),
                     primaryColor = color(pal?.optString("primary")), accentColor = color(pal?.optString("accent")),
+                    secondaryHex = pal?.optString("secondary")?.takeIf { it.isNotBlank() },
                     unlock = u, isDefault = unlock.optBoolean("is_default"),
                     stages = c.getJSONObject("progression").getJSONArray("stages").objects().map(::stage),
                     xpMultiplier = c.getJSONObject("progression").optDouble("xp_multiplier", 1.0),

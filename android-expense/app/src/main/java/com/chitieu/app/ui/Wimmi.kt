@@ -37,19 +37,10 @@ enum class Mood(val expression: String) {
     HAPPY("happy"), EXCITED("excited"), PROUD("proud"), CURIOUS("curious"), SUPPORTIVE("encouraging"), RELAXED("relaxed"),
 }
 
-/** Ảnh chân dung (PNG trong gói) của một nhân vật. [locked] = hiển thị xám. */
+/** Chân dung một nhân vật (vẽ vector, không cần ảnh trong gói). [locked] = hiển thị xám. */
 @Composable
-fun CharacterPortrait(c: CharacterDef, size: Dp, modifier: Modifier = Modifier, locked: Boolean = false) {
-    val ctx = LocalContext.current
-    var bmp by remember(c.portrait) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(c.portrait) { bmp = AssetCache.bitmap(ctx, c.portrait) }
-    val b = bmp
-    if (b == null) Box(modifier.size(size)) else Image(
-        b.asImageBitmap(), contentDescription = c.name.get(), modifier = modifier.size(size),
-        colorFilter = if (locked) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
-        alpha = if (locked) 0.45f else 1f,
-    )
-}
+fun CharacterPortrait(c: CharacterDef, size: Dp, modifier: Modifier = Modifier, locked: Boolean = false) =
+    com.chitieu.app.life.Pet2DPortrait(c, size, modifier, locked = locked)
 
 /** Chân dung thú đang đồng hành (dùng ở thông báo, thẻ Trang chủ…). */
 @Composable
