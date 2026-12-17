@@ -25,6 +25,16 @@ Bản 2D (`app/src/main/java/com/chitieu/app/life/Pet2D.kt`) vẽ mọi thứ b�
 
 ID nhân vật, vật phẩm, giai đoạn, biểu cảm, clip và toàn bộ dữ liệu game (`data/*.json`) **giữ nguyên**; chỉ phần hiển thị thay đổi.
 
+## Hoạt cảnh kiểu anime
+- **Cảnh nền động** (`life/Scene2D.kt`, `AnimeScene`): 5 phòng = 5 cảnh — phòng nắng (cửa sổ mây trôi, rèm bay, tia nắng, bụi sáng), vườn anh đào (núi trong sương, cây lay, cỏ lay, cánh hoa rơi, bướm), hoàng hôn (mây sọc, chim bay, lá thu), đêm (sao lấp lánh, sao băng, cực quang, trăng, đom đóm), sảnh vàng (tia sáng, đèn lồng bay lên, bụi vàng).
+- **Gió dùng chung** (`sceneWind`): cỏ, cây, rèm, đuôi, tai thỏ, khăn và chỏm tóc của thú lay cùng một nhịp.
+- **Nhân vật**: mắt anime (mống mắt chuyển màu theo loài, 2 đốm sáng, viền mi), đổ bóng cel-shading + viền sáng, chỏm tóc "ahoge", chớp mắt mượt (có lúc chớp đôi).
+- **Tự làm việc riêng khi rảnh** (mỗi ~5,5 giây): nhìn quanh, giật tai, nhảy nhẹ, ngáp + vươn vai, lắc lư, ngân nga.
+- **Biểu tượng manga**: "!" giật mình, "?" tò mò, bong bóng "…" suy nghĩ, nốt nhạc, tia hào hứng, má hồng có vạch chéo, tim.
+- **Chạm vào thú**: mắt nhìn theo chỗ chạm, nhún nhảy (squash & stretch), đỏ mặt, bật tim.
+- Biểu cảm do màn hình chỉ định giữ ~4 giây rồi trở về mặc định (mắt mở) để thú luôn "sống".
+- `AnimClock` là đồng hồ chung; kiểm thử có thể thay để xuất từng khung hình (GIF).
+
 ## Thêm nội dung
 - **Loài mới**: thêm nhân vật vào `characters.json` (species mới), rồi thêm nhánh `when (species)` trong `drawEarsBack`, `drawTail`, `drawFaceMarks` (và `drawHeadExtras` nếu có sừng/mào).
 - **Vật phẩm mới**: thêm vào `items.json`, viết một hàm `drawXxx(g: Geo)` và gọi trong `drawPet` (đồ đeo) hoặc `drawItemShape` (nội thất / biểu tượng).

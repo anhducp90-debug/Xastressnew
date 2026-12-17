@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -19,6 +20,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -98,14 +100,33 @@ private class Pose {
     var hearts = 0f
     var zzz = false
     var confetti = 0f
+    var lookY = 0f
+    var lid = 0f         // mí mắt khép 0..1 (chớp mắt mượt)
+    var earFlick = 0f    // giật tai (độ)
+    var yawn = 0f        // 0..1 ngáp
+    var wind = 0f
+    var tap = 0f         // 1 → 0 sau khi được chạm
+    var emote = ""       // biểu tượng manga tạm thời ("!", "?", "note")
 }
 
-private fun pose(clip: String, t: Float, time: Float): Pose = Pose().apply {
-    // Thở + chớp mắt + vẫy đuôi luôn chạy
+private fun pose(clip: String, t: Float, time: Float, gaze: Offset? = null, sinceTap: Float = 99f): Pose = Pose().apply {
+    // Thở + chớp mắt mượt (thỉnh thoảng chớp đôi) + đuôi lay theo gió
+    wind = sceneWind(time)
     squash = 1f + sin(time * 2.2f) * 0.018f
-    tail = sin(time * 2.6f) * 10f
-    blink = (time % 3.7f) < 0.13f
+    tail = sin(time * 2.6f) * 10f + wind * 9f
+    val bp = time % 3.9f
+    fun lidAt(x: Float) = if (x in 0f..0.18f) sin(PI.toFloat() * x / 0.18f) else 0f
+    lid = max(lidAt(bp), if (((time / 3.9f).toInt() % 3) == 1) lidAt(bp - 0.28f) else 0f)
+    blink = lid > 0.85f
     lookX = sin(time * 0.45f) * 0.6f
+    if (gaze != null && sinceTap < 2.5f) { lookX = gaze.x * 1.6f; lookY = gaze.y * 1.2f }
+    if (sinceTap < 0.9f) {
+        // được chạm: bật nhảy + nhún (squash & stretch)
+        val q = sinceTap / 0.9f
+        tap = 1f - q
+        lift = sin(PI.toFloat() * q) * 9f
+        squash = if (q < 0.1f) 0.88f else if (q > 0.92f) 0.93f else 1.05f
+    }
     fun ease(x: Float) = (1 - cos(PI * x.coerceIn(0f, 1f))).toFloat() / 2
     when (clip) {
         "walk", "run" -> { lift = abs(sin(time * if (clip == "run") 12f else 7f)) * 3f; tilt = sin(time * 7f) * 3f; tail = sin(time * 7f) * 18f }
@@ -129,14 +150,31 @@ private fun pose(clip: String, t: Float, time: Float): Pose = Pose().apply {
         "rest" -> { squash = 0.97f + sin(time * 1.6f) * 0.015f; eyesClosed = false; headTilt = -4f }
         "sleep" -> { squash = 0.94f + sin(time * 1.3f) * 0.02f; eyesClosed = true; headTilt = -8f; zzz = true; tail = sin(time) * 4f; earDroop = 10f }
         "sad_soft" -> { headTilt = -6f; earDroop = 18f; tail = sin(time) * 3f }
-        else -> { headTilt = sin(time * 0.8f) * 2.5f }
+        else -> {
+            headTilt = sin(time * 0.8f) * 2.5f
+            // Tự làm việc riêng khi rảnh: mỗi ~5,5 giây chọn một hành động
+            val slot = (time / 5.5f).toInt()
+            val u = time % 5.5f
+            when ((rnd(slot, 7) * 6).toInt()) {
+                0 -> if (u < 2.4f) { lookX = sin(u * 2.6f) * 2f; headTilt = sin(u * 2.6f) * 8f }           // nhìn quanh
+                1 -> if (u < 0.6f) earFlick = sin(u * 30f) * 14f * (1 - u / 0.6f)                        // giật tai
+                2 -> if (u < 0.7f) { lift = sin(PI.toFloat() * u / 0.7f) * 5f; squash = if (u < 0.08f) 0.92f else 1.03f } // nhảy nhẹ
+                3 -> if (u < 1.6f) {                                                                        // ngáp + vươn vai
+                    val k = sin(PI.toFloat() * u / 1.6f)
+                    yawn = k; armL = -70f * k; armR = -70f * k; squash = 1f + 0.05f * k; lid = max(lid, k)
+                }
+                4 -> if (u < 2f) tilt = sin(u * 6f) * 6f * (1 - u / 2f)                                   // lắc lư
+                else -> if (u < 1.2f) emote = "note"                                                      // ngân nga
+            }
+        }
     }
+    if (gaze != null && sinceTap < 1.2f) emote = "!"
 }
 
 /** Biểu cảm mặc định theo clip khi màn hình không chỉ định. */
 private fun expressionFor(clip: String) = when (clip) {
     "wave" -> "happy"; "jump", "play" -> "excited"; "cheer", "celebrate", "level_up" -> "excited"
-    "sleep" -> "sleepy"; "rest" -> "relaxed"; "sad_soft" -> "encouraging"; else -> "happy"
+    "sleep" -> "sleepy"; "rest" -> "relaxed"; "sad_soft" -> "encouraging"; else -> "neutral"
 }
 
 /**
@@ -157,22 +195,34 @@ fun Pet2D(
     animate: Boolean = true,
     onTap: (() -> Unit)? = null,
 ) {
-    var now by remember { mutableLongStateOf(System.nanoTime()) }
-    if (animate) LaunchedEffect(Unit) { while (true) withFrameNanos { now = System.nanoTime() } }
+    var now by remember { mutableLongStateOf(AnimClock.nanos()) }
+    if (animate) LaunchedEffect(Unit) { while (true) withFrameNanos { now = AnimClock.nanos() } }
     val stage = character.stages.firstOrNull { it.id == stageId } ?: character.stages.first()
     val palette = remember(character.id) { paletteOf(character) }
-    Canvas(modifier.then(if (onTap != null) Modifier.pointerInput(onTap) { detectTapGestures { onTap() } } else Modifier)) {
+    // Chạm: mắt nhìn theo chỗ chạm, thú nhún nhảy
+    var tapAt by remember { mutableLongStateOf(0L) }
+    var gaze by remember { mutableStateOf<Offset?>(null) }
+    Canvas(modifier.then(if (animate) Modifier.pointerInput(onTap) {
+        detectTapGestures { pos ->
+            gaze = Offset(((pos.x / size.width) - 0.5f) * 2f, ((pos.y / size.height) - 0.45f) * 2f)
+            tapAt = AnimClock.nanos()
+            onTap?.invoke()
+        }
+    } else Modifier)) {
         val time = if (animate) (now / 1e9f) % 1000f else 0.5f
         var clip = controller.clipId
         var t = ((now - controller.startedAt).coerceAtLeast(0)) / 1e9f
         val oneShot = clip !in setOf("idle", "walk", "run", "rest", "sleep")
         if (oneShot && t > 1.6f) { clip = controller.restClip; t = time }
         if (!animate) { clip = "idle"; t = 0f }
-        val p = pose(clip, t, time)
-        if (!animate) p.blink = false
+        val sinceTap = if (tapAt == 0L) 99f else ((now - tapAt) / 1e9f).let { if (it < 0f) 99f else it }
+        val p = pose(clip, t, time, gaze, sinceTap)
+        if (!animate) { p.blink = false; p.lid = 0f }
+        // Biểu cảm do màn hình chỉ định giữ ~4 giây sau mỗi tương tác rồi trở về mặc định (mắt mở)
+        val sinceAction = min((now - controller.startedAt) / 1e9f, sinceTap)
         val expr = when {
             clip == "sleep" -> "sleepy"
-            expression != null -> expression
+            expression != null && (sinceAction < 4f || !animate) -> expression
             else -> expressionFor(clip)
         }
         drawFurniture(furniture)
@@ -222,6 +272,31 @@ private fun DrawScope.oval(cx: Float, cy: Float, rx: Float, ry: Float, fill: Col
 
 private fun ovalPath(cx: Float, cy: Float, rx: Float, ry: Float) = Path().apply { addOval(Rect(cx - rx, cy - ry, cx + rx, cy + ry)) }
 
+/**
+ * Đổ bóng kiểu anime (cel shading): một mảng tối hình lưỡi liềm phía dưới-phải, cạnh rõ,
+ * và vệt sáng viền phía trên-trái. Ánh sáng chiếu từ trên-trái.
+ */
+private fun DrawScope.celShade(cx: Float, cy: Float, rx: Float, ry: Float, base: Color) {
+    val shape = ovalPath(cx, cy, rx, ry)
+    val lit = ovalPath(cx - rx * 0.16f, cy - ry * 0.2f, rx * 1.02f, ry * 1.0f)
+    val shadow = Path().apply { op(shape, lit, PathOperation.Difference) }
+    drawPath(shadow, base.shade(0.8f).copy(alpha = 0.55f))
+    val rim = Path().apply { op(shape, ovalPath(cx + rx * 0.08f, cy + ry * 0.1f, rx, ry), PathOperation.Difference) }
+    drawPath(rim, Color.White.copy(alpha = 0.22f))
+}
+
+/** Chỏm tóc "ahoge" trên đỉnh đầu, lay theo gió. */
+private fun DrawScope.ahoge(g: Geo, color: Color, wind: Float, time: Float) {
+    val top = g.headCy - g.hr * 0.97f
+    val sway = wind * 3f + sin(time * 3f) * 0.8f
+    val path = Path().apply {
+        moveTo(-1.6f, top + 2f)
+        cubicTo(-2f + sway * 0.3f, top - 6f, 4f + sway, top - 9f, 6f + sway * 1.2f, top - 5f)
+        cubicTo(3f + sway, top - 6f, 0.5f + sway * 0.3f, top - 3f, 1.6f, top + 2f); close()
+    }
+    blob(path, color, 1.1f)
+}
+
 private class Geo(val st: StageShape, p: Pose) {
     val bodyCy = -(st.bodyH / 2 + 3f) - p.lift
     val bodyTop = bodyCy - st.bodyH / 2
@@ -258,6 +333,7 @@ private fun DrawScope.drawPet(species: String, st: StageShape, pal: PetPalette, 
         // Thân
         val bodyColor = if (species == "panda") pal.secondary else pal.primary
         blob(ovalPath(0f, g.bodyCy, st.bodyW / 2, st.bodyH / 2), bodyColor)
+        celShade(0f, g.bodyCy, st.bodyW / 2, st.bodyH / 2, bodyColor)
         if (species != "panda" && species != "owl") oval(0f, g.bodyCy + st.bodyH * 0.1f, st.bodyW * 0.3f, st.bodyH * 0.32f, pal.secondary, outline = false)
         if (species == "owl") drawOwlChest(g, pal)
         if (species == "deer") listOf(-0.25f to -0.1f, 0.28f to -0.2f, 0.12f to 0.15f).forEach { (x, y) ->
@@ -273,8 +349,11 @@ private fun DrawScope.drawPet(species: String, st: StageShape, pal: PetPalette, 
             drawEarsBack(species, g, pal, p)
             val headColor = if (species == "panda") pal.secondary else pal.primary
             blob(ovalPath(g.headCx, g.headCy, g.hr * 1.1f, g.hr), headColor)
+            celShade(g.headCx, g.headCy, g.hr * 1.1f, g.hr, headColor)
             // ánh sáng mềm
             drawOval(Color.White.copy(alpha = 0.16f), Offset(g.headCx - g.hr * 0.75f, g.headCy - g.hr * 0.85f), Size(g.hr * 0.9f, g.hr * 0.55f))
+            if (species !in setOf("chick", "hedgehog", "unicorn", "deer") && equipped.none { it.startsWith("hat_") || it == "crown_legend" })
+                ahoge(g, if (species == "panda") OUTLINE.mix(pal.primary, 0.4f) else pal.primary, p.wind, time)
             drawFaceMarks(species, g, pal)
             drawEarsFront(species, g, pal, p)
             drawFace(species, g, pal, p, expr, time)
@@ -287,14 +366,15 @@ private fun DrawScope.drawPet(species: String, st: StageShape, pal: PetPalette, 
             if ("crown_legend" in equipped) drawCrown(g, time)
         }
         // Khăn quàng: vẽ sau đầu, ngay dưới cằm
-        if ("outfit_signature_scarf" in equipped) drawScarf(g, Color(0xFFE0B354), Color(0xFF1F7A57), stripes = false)
-        if ("scarf_winter" in equipped) drawScarf(g, Color(0xFFC85A4E), Color.White, stripes = true)
+        if ("outfit_signature_scarf" in equipped) drawScarf(g, Color(0xFFE0B354), Color(0xFF1F7A57), stripes = false, wind = p.wind)
+        if ("scarf_winter" in equipped) drawScarf(g, Color(0xFFC85A4E), Color.White, stripes = true, wind = p.wind)
         if (st.level >= 4) drawEmblem(g, pal, st)
     }
     if (p.sparkle > 0 || st.level >= 5) drawSparkles(g, pal, time, if (p.sparkle > 0) p.sparkle else 0.5f)
     if (p.zzz) drawZzz(g, time)
     if (p.confetti > 0) drawConfetti(time)
-    if (expr == "affectionate") drawHearts(g, time)
+    if (expr == "affectionate" || p.tap > 0.3f) drawHearts(g, time)
+    drawEmote(g, p.emote, expr, time, p)
 }
 
 private fun DrawScope.drawArm(g: Geo, side: Float, angle: Float, color: Color, species: String) {
@@ -365,13 +445,13 @@ private fun DrawScope.drawEarsBack(species: String, g: Geo, pal: PetPalette, p: 
     when (species) {
         "fox", "cat" -> pair { s ->
             val h = if (species == "fox") r * 0.95f else r * 0.72f
-            withTransform({ rotate(s * (p.earDroop + 4f), Offset(s * r * 0.55f, top + 6f)) }) {
+            withTransform({ rotate(s * (p.earDroop + 4f) + (if (s > 0) p.earFlick else 0f), Offset(s * r * 0.55f, top + 6f)) }) {
                 blob(earPath(s * r * 0.58f, top + 6f, r * 0.62f, h, s * r * 0.12f), pal.primary)
                 drawPath(earPath(s * r * 0.58f, top + 5f, r * 0.32f, h * 0.68f, s * r * 0.08f), pal.secondary.mix(BLUSH, 0.25f))
             }
         }
         "rabbit" -> pair { s ->
-            withTransform({ rotate(s * (8f + p.earDroop * 2f), Offset(s * r * 0.3f, top + 4f)) }) {
+            withTransform({ rotate(s * (8f + p.earDroop * 2f) + (if (s > 0) p.earFlick else 0f) + p.wind * 4f, Offset(s * r * 0.3f, top + 4f)) }) {
                 blob(ovalPath(s * r * 0.32f, top - r * 0.62f, r * 0.24f, r * 0.82f), pal.primary)
                 drawOval(pal.secondary.mix(BLUSH, 0.35f), Offset(s * r * 0.32f - r * 0.11f, top - r * 1.2f), Size(r * 0.22f, r * 1.1f))
             }
@@ -485,17 +565,15 @@ private fun DrawScope.drawFace(species: String, g: Geo, pal: PetPalette, p: Pose
                 drawLine(if (species == "panda") OUTLINE.mix(pal.primary, 0.4f) else pal.primary, Offset(cx - er * 1.1f, ey - er * 0.35f), Offset(cx + er * 1.1f, ey - er * 0.35f), strokeWidth = er * 0.7f)
             }
             p.blink -> drawLine(EYE, Offset(cx - er, ey), Offset(cx + er, ey), strokeWidth = r * 0.08f, cap = StrokeCap.Round)
-            else -> {
-                val big = when (expr) { "excited", "surprised" -> 1.25f; "curious" -> if (s > 0) 1.18f else 0.95f; else -> 1f }
-                val look = if (expr == "thinking") Offset(er * 0.35f, -er * 0.4f) else Offset.Zero
-                drawCircle(EYE, er * big, Offset(cx, ey) + look)
-                drawCircle(Color.White, er * 0.38f * big, Offset(cx - er * 0.3f, ey - er * 0.35f) + look)
-                if (expr == "excited") drawCircle(Color.White, er * 0.18f, Offset(cx + er * 0.35f, ey + er * 0.3f))
-            }
+            else -> animeEye(cx, ey + p.lookY * 0.6f, er, s, pal, expr, p.lid, time)
         }
-        // má hồng
-        drawOval(BLUSH.copy(alpha = if (expr == "affectionate" || expr == "excited") 0.55f else 0.32f),
-            Offset(s * r * 0.68f - r * 0.13f, ey + r * 0.28f), Size(r * 0.26f, r * 0.15f))
+        // má hồng (+ vạch chéo kiểu anime khi xúc động / vừa được chạm)
+        val shy = expr == "affectionate" || expr == "excited" || p.tap > 0f
+        drawOval(BLUSH.copy(alpha = if (shy) 0.6f else 0.32f), Offset(s * r * 0.68f - r * 0.15f, ey + r * 0.28f), Size(r * 0.3f, r * 0.16f))
+        if (shy) for (i in 0..2) {
+            val x = s * r * 0.68f - r * 0.1f + i * r * 0.08f
+            drawLine(Color(0xFFD9666E).copy(alpha = 0.7f), Offset(x + r * 0.03f, ey + r * 0.3f), Offset(x - r * 0.02f, ey + r * 0.42f), strokeWidth = r * 0.025f, cap = StrokeCap.Round)
+        }
     }
     // mũi / mỏ
     val ny = g.headCy + r * 0.38f
@@ -508,7 +586,10 @@ private fun DrawScope.drawFace(species: String, g: Geo, pal: PetPalette, p: Pose
     // miệng
     val my = ny + r * (if (species == "chick" || species == "owl") 0.22f else 0.12f)
     val mouth = Stroke(r * 0.06f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    when (expr) {
+    if (p.yawn > 0.2f) {
+        drawOval(Color(0xFF8E3B3B), Offset(-r * 0.11f, my - r * 0.02f), Size(r * 0.22f, r * 0.26f * p.yawn))
+        drawOval(EYE, Offset(-r * 0.11f, my - r * 0.02f), Size(r * 0.22f, r * 0.26f * p.yawn), style = Stroke(r * 0.04f))
+    } else when (expr) {
         "excited", "affectionate" -> {
             val path = Path().apply { moveTo(-r * 0.16f, my); quadraticBezierTo(0f, my + r * 0.3f, r * 0.16f, my); close() }
             drawPath(path, Color(0xFF8E3B3B)); drawPath(path, EYE, style = mouth)
@@ -529,6 +610,85 @@ private fun DrawScope.drawFace(species: String, g: Geo, pal: PetPalette, p: Pose
         repeat(2) { i -> drawLine(OUTLINE.copy(alpha = 0.6f), Offset(s * r * 0.52f, ny + i * 3f), Offset(s * r * 0.95f, ny - 2f + i * 5f), strokeWidth = 0.8f) }
     }
     if (expr == "thinking") drawCircle(OUTLINE.copy(alpha = 0.4f), 2f, Offset(r * 1.05f, g.headCy - r * 0.9f))
+}
+
+/**
+ * Mắt kiểu anime: tròng dọc, mống mắt chuyển màu (theo bảng màu của loài), con ngươi,
+ * 2 đốm sáng (lớn trên-trái, nhỏ dưới-phải), viền mi trên dày; mí khép theo [lid].
+ */
+private fun DrawScope.animeEye(cx: Float, cy: Float, er: Float, side: Float, pal: PetPalette, expr: String, lid: Float, time: Float) {
+    val big = when (expr) { "excited", "surprised" -> 1.22f; "curious" -> if (side > 0) 1.15f else 0.95f; else -> 1f }
+    val rx = er * 1.05f * big
+    val ry = er * 1.38f * big * (1f - lid.coerceIn(0f, 1f))
+    if (ry < er * 0.18f) {
+        drawLine(EYE, Offset(cx - rx, cy + er * 0.2f), Offset(cx + rx, cy + er * 0.2f), strokeWidth = er * 0.55f, cap = StrokeCap.Round)
+        return
+    }
+    val look = if (expr == "thinking") Offset(er * 0.3f, -er * 0.35f) else Offset.Zero
+    val c = Offset(cx, cy) + look
+    val iris = pal.accent.mix(pal.primary, 0.35f).shade(0.75f)
+    drawOval(EYE, Offset(c.x - rx, c.y - ry), Size(rx * 2, ry * 2))
+    drawOval(Brush.verticalGradient(listOf(EYE.mix(iris, 0.35f), iris, iris.mix(Color.White, 0.45f)), c.y - ry * 0.7f, c.y + ry),
+        Offset(c.x - rx * 0.78f, c.y - ry * 0.72f), Size(rx * 1.56f, ry * 1.62f))
+    drawOval(EYE, Offset(c.x - rx * 0.36f, c.y - ry * 0.32f), Size(rx * 0.72f, ry * 0.8f))
+    if (lid < 0.5f) {
+        val tw = 1f + 0.08f * sin(time * 3f + side)
+        drawOval(Color.White, Offset(c.x - rx * 0.7f, c.y - ry * 0.72f), Size(rx * 0.82f * tw, ry * 0.62f * tw))
+        drawCircle(Color.White.copy(alpha = 0.9f), rx * 0.22f, Offset(c.x + rx * 0.38f, c.y + ry * 0.42f))
+        if (expr == "excited") drawPath(starPath(Offset(c.x + rx * 0.05f, c.y + ry * 0.05f), rx * 0.32f, rx * 0.12f), Color.White.copy(alpha = 0.85f))
+    }
+    // viền mi trên dày, đuôi mi hất ra ngoài
+    drawArc(EYE, 195f, 150f, false, Offset(c.x - rx * 1.08f, c.y - ry * 1.02f), Size(rx * 2.16f, ry * 2.1f), style = Stroke(er * 0.32f, cap = StrokeCap.Round))
+    drawLine(EYE, Offset(c.x + side * rx * 0.95f, c.y - ry * 0.55f), Offset(c.x + side * rx * 1.35f, c.y - ry * 0.85f), strokeWidth = er * 0.22f, cap = StrokeCap.Round)
+}
+
+/** Biểu tượng cảm xúc kiểu manga quanh đầu. */
+private fun DrawScope.drawEmote(g: Geo, kind: String, expr: String, time: Float, p: Pose) {
+    val r = g.hr
+    val anchor = Offset(r * 1.15f, g.headCy - r * 0.95f)
+    val ink = OUTLINE
+    when {
+        kind == "!" || expr == "surprised" -> {
+            val pop = 1f + 0.15f * sin(time * 14f)
+            drawRoundRect(ink, Offset(anchor.x - 1.4f * pop, anchor.y - 9f * pop), Size(2.8f * pop, 7f * pop), CornerRadius(1.4f))
+            drawCircle(ink, 1.6f * pop, Offset(anchor.x, anchor.y + 1.8f))
+            // vạch giật mình
+            listOf(-30f, 0f, 30f).forEach { a ->
+                withTransform({ rotate(a, Offset(0f, g.headCy - r * 1.1f)) }) {
+                    drawLine(ink.copy(alpha = 0.6f), Offset(0f, g.headCy - r * 1.25f), Offset(0f, g.headCy - r * 1.42f), strokeWidth = 1.2f, cap = StrokeCap.Round)
+                }
+            }
+        }
+        expr == "curious" -> {
+            val bob = sin(time * 3f) * 1.2f
+            drawArc(ink, 180f, 270f, false, Offset(anchor.x - 3.5f, anchor.y - 11f + bob), Size(7f, 7f), style = Stroke(2f, cap = StrokeCap.Round))
+            drawLine(ink, Offset(anchor.x, anchor.y - 4f + bob), Offset(anchor.x, anchor.y - 1.5f + bob), strokeWidth = 2f, cap = StrokeCap.Round)
+            drawCircle(ink, 1.2f, Offset(anchor.x, anchor.y + 1.8f + bob))
+        }
+        expr == "thinking" -> {
+            drawRoundRect(Color.White.copy(alpha = 0.92f), Offset(anchor.x - 7f, anchor.y - 9f), Size(15f, 8f), CornerRadius(4f))
+            drawRoundRect(ink.copy(alpha = 0.6f), Offset(anchor.x - 7f, anchor.y - 9f), Size(15f, 8f), CornerRadius(4f), style = Stroke(0.8f))
+            for (i in 0..2) drawCircle(ink.copy(alpha = if ((time * 3).toInt() % 3 >= i) 0.9f else 0.25f), 1.1f, Offset(anchor.x - 3f + i * 3.5f, anchor.y - 5f))
+        }
+        kind == "note" || expr == "happy" && p.tap > 0f -> {
+            val ph = (time * 0.8f) % 1f
+            val c = Offset(anchor.x + ph * 4f, anchor.y - ph * 10f)
+            val a = 1f - ph
+            drawOval(ink.copy(alpha = a), Offset(c.x - 2.2f, c.y - 1.4f), Size(4.4f, 2.8f))
+            drawLine(ink.copy(alpha = a), Offset(c.x + 2f, c.y), Offset(c.x + 2f, c.y - 8f), strokeWidth = 1f)
+            drawLine(ink.copy(alpha = a), Offset(c.x + 2f, c.y - 8f), Offset(c.x + 5f, c.y - 6f), strokeWidth = 1.2f)
+        }
+        expr == "excited" || expr == "proud" -> {
+            // tia sáng hào hứng kiểu manga
+            listOf(-1f, 1f).forEach { sd ->
+                for (i in 0..2) {
+                    val a = (-60f + i * 25f) * PI.toFloat() / 180f
+                    val o = Offset(sd * (r * 1.15f + cos(a) * 3f), g.headCy - r * 0.5f + sin(a) * 6f)
+                    drawLine(Color(0xFFE0A93B), o, o + Offset(sd * cos(a) * 4f, sin(a) * 4f), strokeWidth = 1.3f, cap = StrokeCap.Round)
+                }
+            }
+        }
+    }
 }
 
 private fun DrawScope.drawHeadExtras(species: String, g: Geo, pal: PetPalette, st: StageShape) {
@@ -574,15 +734,18 @@ private fun starPath(c: Offset, ro: Float, ri: Float) = Path().apply {
 
 // ---------------------------------------------------------------- Vật phẩm đeo
 
-private fun DrawScope.drawScarf(g: Geo, main: Color, accent: Color, stripes: Boolean) {
+private fun DrawScope.drawScarf(g: Geo, main: Color, accent: Color, stripes: Boolean, wind: Float = 0f) {
     val y = g.headCy + g.hr * 0.98f
     val w = g.st.bodyW * 0.44f
     val band = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(-w, y - 3.5f, w, y + 3.5f), CornerRadius(3.5f))) }
     blob(band, main, 1.3f)
     val tail = Path().apply { moveTo(w * 0.25f, y + 1f); lineTo(w * 0.62f, y + 13f); lineTo(w * 0.2f, y + 14f); lineTo(w * 0.0f, y + 2f); close() }
-    blob(tail, main, 1.3f)
+    // đuôi khăn bay theo gió
+    withTransform({ rotate(-wind * 14f, Offset(w * 0.12f, y + 1f)) }) {
+        blob(tail, main, 1.3f)
+        if (!stripes) drawLine(accent, Offset(w * 0.2f, y + 12f), Offset(w * 0.58f, y + 12f), strokeWidth = 1.4f)
+    }
     if (stripes) listOf(-0.5f, 0f, 0.5f).forEach { k -> drawLine(accent, Offset(w * k, y - 3f), Offset(w * k, y + 3f), strokeWidth = 1.6f) }
-    else drawLine(accent, Offset(w * 0.2f, y + 12f), Offset(w * 0.58f, y + 12f), strokeWidth = 1.4f)
 }
 
 private fun DrawScope.drawGlasses(g: Geo) {

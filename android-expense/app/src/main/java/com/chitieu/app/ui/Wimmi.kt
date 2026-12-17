@@ -58,46 +58,10 @@ object LifeUi {
 
 // ---------------------------------------------------------------- Nền phòng (vật phẩm WIMM)
 
+/** Nền phòng: cảnh hoạt hình động (mây trôi, cỏ lay, hạt bay…). [animate] = false cho ảnh thu nhỏ. */
 @Composable
-fun RoomBackground(id: String, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        when (id) {
-            "room_garden" -> {
-                drawRect(Brush.verticalGradient(listOf(Color(0xFFDCEFE3), Color(0xFFF4F1E6))))
-                drawOval(Color(0xFFB9DCC6), topLeft = Offset(-w * 0.2f, h * 0.72f), size = Size(w * 1.4f, h * 0.6f))
-            }
-            "room_sunset" -> {
-                drawRect(Brush.verticalGradient(listOf(Color(0xFFF6DCC6), Color(0xFFF7EADF), Color(0xFFF4F1E6))))
-                drawCircle(Color(0xFFF2B89A).copy(alpha = 0.6f), w * 0.16f, Offset(w * 0.78f, h * 0.3f))
-                drawRect(Color(0xFFE9DCCB), topLeft = Offset(0f, h * 0.74f), size = Size(w, h * 0.26f))
-            }
-            "room_night" -> {
-                drawRect(Brush.verticalGradient(listOf(Color(0xFF13342A), Color(0xFF1E4B3C))))
-                listOf(0.1f to 0.15f, 0.3f to 0.08f, 0.55f to 0.2f, 0.8f to 0.1f, 0.9f to 0.3f, 0.2f to 0.35f)
-                    .forEach { (x, y) -> drawCircle(Color(0xFFF6DE97), w * 0.008f, Offset(w * x, h * y)) }
-                drawCircle(Color(0xFFF6EEDC), w * 0.05f, Offset(w * 0.84f, h * 0.16f))
-                drawRect(Color(0xFF0E2A21), topLeft = Offset(0f, h * 0.74f), size = Size(w, h * 0.26f))
-            }
-            "room_gold" -> {
-                drawRect(Brush.verticalGradient(listOf(Color(0xFFF7EEDB), Color(0xFFF1E3C4))))
-                for (i in 0 until 8) drawLine(Color(0xFFE5CF9E), Offset(w * i / 8f, 0f), Offset(w * i / 8f, h * 0.74f), strokeWidth = w * 0.004f)
-                drawRect(Color(0xFFE2C98F), topLeft = Offset(0f, h * 0.74f), size = Size(w, h * 0.26f))
-            }
-            else -> {
-                drawRect(Brush.verticalGradient(listOf(Color(0xFFF7F5EF), Color(0xFFEFEAE0))))
-                drawRoundRect(Color(0xFFE3EFE8), topLeft = Offset(w * 0.07f, h * 0.1f), size = Size(w * 0.2f, h * 0.28f), cornerRadius = CornerRadius(w * 0.02f))
-                drawRect(Color(0xFFE7E0D2), topLeft = Offset(0f, h * 0.74f), size = Size(w, h * 0.26f))
-            }
-        }
-        // Bóng mềm dưới chân thú
-        drawOval(
-            Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.14f), Color.Transparent), center = Offset(w / 2, h * 0.86f), radius = w * 0.25f),
-            topLeft = Offset(w * 0.25f, h * 0.8f), size = Size(w * 0.5f, h * 0.12f),
-        )
-    }
-}
+fun RoomBackground(id: String, modifier: Modifier = Modifier, animate: Boolean = true) =
+    com.chitieu.app.life.AnimeScene(id, modifier, animate)
 
 suspend fun Animatable<Float, *>.bounce() {
     snapTo(0.9f)
@@ -107,7 +71,7 @@ suspend fun Animatable<Float, *>.bounce() {
 @Composable
 fun PetAvatar(size: Dp, room: String = "room_ivory") {
     Box(Modifier.size(size).clip(CircleShape).background(Wimm.colors.emeraldSoft)) {
-        RoomBackground(room, Modifier.size(size))
+        RoomBackground(room, Modifier.size(size), animate = false)
         ActivePetPortrait(size)
     }
 }

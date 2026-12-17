@@ -190,7 +190,7 @@ class PetController {
     var startedAt by mutableLongStateOf(0L)
         private set
     var restClip = "idle"
-    fun play(id: String) { clipId = id; startedAt = System.nanoTime() }
+    fun play(id: String) { clipId = id; startedAt = AnimClock.nanos() }
 }
 
 /**

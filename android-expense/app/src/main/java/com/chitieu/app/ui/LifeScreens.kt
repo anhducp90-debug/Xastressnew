@@ -689,7 +689,7 @@ private fun InventorySection(repo: Repository, cat: Catalog, l: LifeSnapshot, on
                     }
                 }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        RoomBackground(r.id, Modifier.size(width = 96.dp, height = 64.dp))
+                        RoomBackground(r.id, Modifier.size(width = 96.dp, height = 64.dp), animate = false)
                         Spacer(Modifier.width(12.dp))
                         Text(r.name, style = MaterialTheme.typography.titleSmall, color = c.ink, modifier = Modifier.weight(1f))
                         Text(
