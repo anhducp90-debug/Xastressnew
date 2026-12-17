@@ -101,4 +101,25 @@ class DebtLinkTest {
         assertEquals(DebtDirection.OWED_TO_ME, d.direction)
         assertEquals("Петру", d.person)
     }
+
+    /** Luồng giọng nói: câu nói → khoản thu/chi + Sổ nợ (như hộp xác nhận làm khi bấm Lưu). */
+    @Test fun voiceEntryUpdatesDebtBook() = runBlocking {
+        suspend fun say(text: String) {
+            val r = VoiceParser.parse(text)
+            val action = DebtDetector.detect(r.type!!, r.amount!!, "${r.note} ${r.transcript}", repo.openDebts(), strict = false)
+            repo.saveWithDebt(tx(r.type!!, r.amount!!, r.note), action)
+        }
+        say("Chi 3000 rub cho Minh mượn")
+        val d = repo.debts().single()
+        assertEquals(DebtDirection.OWED_TO_ME, d.direction)
+        assertEquals("Minh", d.person)
+        assertEquals(3000_00L, d.amount)
+        say("Thu 1000 rub Minh trả nợ")
+        assertEquals(1000_00L, repo.debt(d.id)!!.paid)
+        say("Thu 5000 rub từ quỹ cá nhân")
+        assertEquals(1, repo.debts().size)
+        val s = repo.summary(repo.currentPeriod())
+        assertEquals(6000_00L, s.income)
+        assertEquals(3000_00L, s.expense)
+    }
 }

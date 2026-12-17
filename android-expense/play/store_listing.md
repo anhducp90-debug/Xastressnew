@@ -121,6 +121,19 @@ WIMM – Where Is My Money показывает, откуда приходят �
 Русский, English, Tiếng Việt. Более 50 валют.
 ```
 
+## Ghi chú phát hành (release notes) — 5.6
+```
+<vi-VN>
+Ghi thu chi bằng giọng nói: bấm micro và nói "Chi 3000 rub mua quần áo". Tự nhận số tiền, nội dung, loại tiền và cập nhật Sổ nợ khi cho mượn, đi vay hoặc trả nợ.
+</vi-VN>
+<en-US>
+Voice entry: tap the mic and say "Expense 30 dollars for clothes". WIMM picks up the amount, note and currency, and updates Debts for loans and repayments.
+</en-US>
+<ru-RU>
+Голосовой ввод: нажмите на микрофон и скажите «Расход 3000 рублей на одежду». Сумма, описание и валюта распознаются автоматически, долги обновляются.
+</ru-RU>
+```
+
 ## Ghi chú phát hành (release notes) — 5.5
 ```
 <vi-VN>

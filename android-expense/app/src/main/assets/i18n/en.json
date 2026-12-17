@@ -428,5 +428,16 @@
  "Bạn vay của ai?": "Who did you borrow from?",
  "Ai mượn tiền?": "Who borrowed the money?",
  "Sẽ ghi vào Sổ nợ: bạn nợ {0}.": "Will be added to Debts: you owe {0}.",
- "Sẽ ghi vào Sổ nợ: {0} nợ bạn.": "Will be added to Debts: {0} owes you."
+ "Sẽ ghi vào Sổ nợ: {0} nợ bạn.": "Will be added to Debts: {0} owes you.",
+ "Nói để ghi thu chi": "Speak to add income or expense",
+ "Nói: “Chi 3000 rub mua quần áo”": "Say: “Expense 30 dollars for clothes”",
+ "Điện thoại chưa có ứng dụng nhận dạng giọng nói (VD Google). Hãy cài hoặc bật nó trong Cài đặt.": "No speech recognition app on this phone (e.g. Google). Install or enable one in Settings.",
+ "Sổ nợ: {0} trả nợ bạn": "Debts: {0} repays you",
+ "Sổ nợ: bạn trả nợ {0}": "Debts: you repay {0}",
+ "Ghi bằng giọng nói": "Voice entry",
+ "Chọn Thu hoặc Chi": "Choose Income or Expense",
+ "Chưa nghe rõ số tiền": "Didn't catch the amount",
+ "Bạn nói {0}, app đang dùng {1} — số tiền giữ nguyên, không quy đổi.": "You said {0}; the app uses {1}. The amount is kept as is, not converted.",
+ "Nói lại": "Say again",
+ "VD: “Thu 5000 rub từ quỹ cá nhân”": "E.g. “Income 500 dollars from freelance”"
 }

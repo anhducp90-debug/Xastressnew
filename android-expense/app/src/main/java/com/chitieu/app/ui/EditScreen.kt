@@ -79,6 +79,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.chitieu.app.data.Images
+import androidx.compose.material.icons.filled.Mic
 import com.chitieu.app.data.DebtLink
 import com.chitieu.app.data.DebtDirection
 import com.chitieu.app.data.DebtDetector
@@ -104,6 +105,7 @@ fun EditScreen(
     pendingId: Long?,
     onDone: () -> Unit,
     onImage: (String) -> Unit,
+    prefill: VoicePrefill? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -139,8 +141,25 @@ fun EditScreen(
     var repayId by remember { mutableStateOf<Long?>(null) }
     val repayCandidates = openDebts.filter { it.direction == DebtDetector.directionFor(type, repay = true) }
 
+    // Nói vào ô nội dung: điền Thu/Chi, số tiền, nội dung, ngày từ câu nói
+    fun applyVoice(text: String) {
+        val r = com.chitieu.app.data.VoiceParser.parse(text)
+        r.type?.let { if (link == null) type = it }
+        r.amount?.let { amount = minorToAmount(it, currency); amountError = false }
+        val cur = r.currency?.takeIf { it != currency.code }
+        note = listOfNotNull(r.note.ifBlank { null }, cur?.let { "($it)" }).joinToString(" ").ifBlank { note }
+        if (r.daysAgo > 0) createdAt = System.currentTimeMillis() - r.daysAgo * 86_400_000L
+    }
+    val listen = rememberVoiceInput(::applyVoice)
+
     LaunchedEffect(txId, pendingId) {
         openDebts = repo.openDebts()
+        if (prefill != null && txId == null && pendingId == null) {
+            type = prefill.type
+            prefill.amount?.let { amount = minorToAmount(it, currency) }
+            note = prefill.note
+            createdAt = prefill.createdAt
+        }
         if (txId != null) link = repo.debtLink(txId)
         if (txId != null) {
             repo.transaction(txId)?.let {
@@ -323,6 +342,9 @@ fun EditScreen(
                 value = note,
                 onValueChange = { note = it },
                 label = { Text(if (income) t("Lý do nhận tiền") else t("Nội dung chi tiêu")) },
+                trailingIcon = {
+                    IconButton(onClick = listen) { Icon(Icons.Default.Mic, contentDescription = t("Nói để ghi thu chi"), tint = Wimm.colors.emerald) }
+                },
                 placeholder = { Text(if (income) t("VD: Lương tháng 12, thưởng...") else t("VD: Ăn trưa, đổ xăng...")) },
                 minLines = 2,
                 shape = RoundedCornerShape(16.dp),

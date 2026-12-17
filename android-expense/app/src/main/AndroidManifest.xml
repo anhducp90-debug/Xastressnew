@@ -10,6 +10,10 @@
 
     <!-- Để liệt kê các app (ngân hàng, ví...) cho người dùng chọn theo dõi thông báo -->
     <queries>
+        <!-- Ghi thu chi bằng giọng nói: mở bộ nhận dạng giọng nói của hệ thống -->
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

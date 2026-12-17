@@ -121,9 +121,21 @@ fun DashboardScreen(
     onPet: () -> Unit = {},
     onMissions: () -> Unit = {},
     onEnableLife: () -> Unit = {},
+    onVoiceEdit: (VoicePrefill) -> Unit = {},
 ) {
     val c = Wimm.colors
     val context = LocalContext.current
+    // Ghi bằng giọng nói: nghe → hộp xác nhận
+    var voiceText by remember { mutableStateOf<String?>(null) }
+    val listen = rememberVoiceInput { voiceText = it }
+    voiceText?.let { text ->
+        VoiceConfirmDialog(
+            repo, text,
+            onDismiss = { voiceText = null; onRefresh() },
+            onRetry = { voiceText = null; listen() },
+            onEdit = { voiceText = null; onVoiceEdit(it) },
+        )
+    }
     var summary by remember { mutableStateOf<Summary?>(null) }
     var txs by remember { mutableStateOf<List<Transaction>>(emptyList()) }
     var pendings by remember { mutableStateOf<List<Pending>>(emptyList()) }
@@ -263,6 +275,9 @@ fun DashboardScreen(
                         showSettle = true
                     }
                 }
+            }
+            item {
+                VoiceButton(onClick = listen)
             }
             item { HomeQuickLinks(onBudget, onGoals, onDebts) }
             item { life?.let { HomeMissions(it, onMissions) } }
