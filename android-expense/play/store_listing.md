@@ -121,6 +121,19 @@ WIMM – Where Is My Money показывает, откуда приходят �
 Русский, English, Tiếng Việt. Более 50 валют.
 ```
 
+## Ghi chú phát hành (release notes) — 5.5
+```
+<vi-VN>
+Sửa lỗi app tự thoát khi thêm khoản thu/chi hoặc nhận diện tin nhắn ngân hàng trên một số điện thoại.
+</vi-VN>
+<en-US>
+Fixed a crash when adding income or expenses, or reading bank messages, on some phones.
+</en-US>
+<ru-RU>
+Исправлен вылет приложения при добавлении доходов и расходов или чтении сообщений банка на некоторых телефонах.
+</ru-RU>
+```
+
 ## Ghi chú phát hành (release notes) — 5.4
 ```
 <vi-VN>

@@ -27,7 +27,7 @@ object DebtDetector {
         "cho vay", "cho mượn", "cho muon", "lend", "lent ", "loan to", "loaned to",
         "одолжил", "одолжила", "дал в долг", "дала в долг", "в долг", "займ", "заём", "заем",
     )
-    private val LEND_PHRASE = Regex("""(?iU)\bcho\s+\S.{0,30}?\s(?:mượn|muon|vay)\b""")
+    private val LEND_PHRASE = Regex("""(?iu)(?<![\p{L}\p{N}_])cho\s+\S.{0,30}?\s(?:mượn|muon|vay)(?![\p{L}\p{N}_])""")
 
     /** Thu: mình vay / mượn tiền của người khác. */
     private val BORROW = listOf(
@@ -97,7 +97,7 @@ object DebtDetector {
         """(?:\bот|\bдля|\bfrom|\bto|\btừ|\bcho)\s+(.+)""",
     ).map { Regex("(?iu)$it") }
 
-    private val STOP = Regex("""(?iU)[.,;:·|()\[\]\n\d+*#]|\s(?:mượn|muon|vay|tiền|tien|nợ|để|de|mua|money|for|on|at|долг|в\s+долг|на|за)\b""")
+    private val STOP = Regex("""(?iu)[.,;:·|()\[\]\n\p{Nd}+*#]|\s(?:mượn|muon|vay|tiền|tien|nợ|để|de|mua|money|for|on|at|долг|в\s+долг|на|за)(?![\p{L}\p{N}_])""")
 
     /** Tên người trong nội dung, VD "Cho Minh mượn" → "Minh", "Перевод от Олега О." → "Олега О". */
     fun extractPerson(note: String): String? {

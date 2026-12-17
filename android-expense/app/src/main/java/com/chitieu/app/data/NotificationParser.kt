@@ -14,7 +14,8 @@ object NotificationParser {
 
     private val NUMBER = Regex(
         // 1,23,456 (Ấn Độ) | 1.234 / 1,234 / 1 234 / 1'234 | 1234 ; phần lẻ 1–2 chữ số
-        """(?U)(?<!\d)(\d{1,2}(?:,\d{2})+,\d{3}|\d{1,3}(?:[.,]\d{3})+|\d{1,3}(?:[$SP]\d{3})+|\d+)(?:[.,](\d{1,2}))?(?![\d.,]\d)"""
+        // Không dùng cờ U (UNICODE_CHARACTER_CLASS): Android (ICU) báo lỗi "invalid flag" và app crash → dùng \p{Nd}
+        """(?<!\p{Nd})(\p{Nd}{1,2}(?:,\p{Nd}{2})+,\p{Nd}{3}|\p{Nd}{1,3}(?:[.,]\p{Nd}{3})+|\p{Nd}{1,3}(?:[$SP]\p{Nd}{3})+|\p{Nd}+)(?:[.,](\p{Nd}{1,2}))?(?![\p{Nd}.,]\p{Nd})"""
     )
 
     private data class Candidate(
@@ -23,9 +24,9 @@ object NotificationParser {
     )
 
     private val CARD = Regex(
-        """(?iU)(?:\b(?:mir|visa|ecmc|maes|mc|amex|card|thẻ|tk|acct|a/c|account|счёт|счет|карта|карты|cuenta|tarjeta|carte|compte|karte|konto|conta|cartão|kartu|rekening|kart|karty)(?!\p{L})|カード|卡|카드)[\s\-*•·xX#№.:]*\d{2,}"""
+        """(?iu)(?:(?<![\p{L}\p{N}_])(?:mir|visa|ecmc|maes|mc|amex|card|thẻ|tk|acct|a/c|account|счёт|счет|карта|карты|cuenta|tarjeta|carte|compte|karte|konto|conta|cartão|kartu|rekening|kart|karty)(?!\p{L})|カード|卡|카드)[\s\u00A0\-*•·xX#№.:]*\p{Nd}{2,}"""
     )
-    private val MASKED = Regex("""(?U)[*xX•·#]{1,}\d{3,6}\b""")
+    private val MASKED = Regex("""[*xX•·#]{1,}\p{Nd}{3,6}(?![\p{L}\p{N}_])""")
     private val LONG_DIGITS = Regex("""\d{6,}""")
     private val TIME = Regex("""\b\d{1,2}:\d{2}(?::\d{2})?\b""")
     private val DATE = Regex("""\b\d{1,4}[./-]\d{1,2}(?:[./-]\d{2,4})?\b""")
@@ -181,7 +182,7 @@ object NotificationParser {
         s = TIME.replace(s, " ")
         s = DATE.replace(s, " ")
         s = s.replace(Regex("""[\s|•·,;:]+"""), " ").trim().trim('.', '-', '—', ' ', '。')
-        s = s.replace(Regex("""(?iU)^(сбербанк|сбер|sberbank|900)\b\s*"""), "")
+        s = s.replace(Regex("""(?iu)^(сбербанк|сбер|sberbank|900)(?![\p{L}\p{N}_])\s*"""), "")
         return s.takeIf { it.length >= 3 }?.replaceFirstChar { it.uppercase() }?.take(80)
     }
 }
