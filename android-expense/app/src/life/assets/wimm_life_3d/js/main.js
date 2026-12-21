@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { G, glowMaterial } from './shaders.js';
-import { buildWorld } from './world.js';
+import { buildRealWorld } from './realworld.js';
 import { Companion, ACTIONS } from './companion.js';
 import { AudioEngine } from './audio.js';
 
@@ -21,14 +21,17 @@ const quality = weak ? 0.55 : 1;
 const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, weak ? 1.5 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping; // giữ màu da/tóc anime, vẫn có dải sáng HDR
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
-camera.position.set(0.35, 1.32, 3.4);
+camera.position.set(0.45, 1.3, 4.6);
 const controls = new OrbitControls(camera, canvas);
-controls.target.set(0, 1.0, 0);
+controls.target.set(0, 0.92, 0);
 controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = 0.08;
-controls.minDistance = 1.5; controls.maxDistance = 6;
+controls.minDistance = 1.5; controls.maxDistance = 8;
 controls.minPolarAngle = 0.9; controls.maxPolarAngle = 1.62;
 controls.update();
 
@@ -39,7 +42,7 @@ function resize() {
   // màn hình dọc (điện thoại): lùi camera để thấy cả người
   camera.fov = w < h ? 40 : 30;
   // màn hình dọc: hạ nhân vật xuống để chừa chỗ cho thanh trên và bong bóng thoại
-  controls.target.y = w < h ? 1.16 : 1.0;
+  controls.target.y = w < h ? 1.08 : 0.92;
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
@@ -51,10 +54,16 @@ let world = null;
 let state = { scene: 'garden', muted: false };
 
 const SCENE_LABELS = { garden: 'Vườn', sunset: 'Hoàng hôn', night: 'Đêm', room: 'Phòng' };
-function setScene(id) {
+let sceneToken = 0;
+async function setScene(id) {
   if (!SCENE_LABELS[id]) return;
+  const token = ++sceneToken;
+  document.querySelectorAll('#scenes button').forEach(b => b.setAttribute('aria-busy', b.dataset.id === id));
+  const next = await buildRealWorld(scene, renderer, id, { quality });
+  if (token !== sceneToken) { next.dispose(); return; }
   world?.dispose();
-  world = buildWorld(scene, id, { quality });
+  world = next;
+  window.__wimm.world = next;
   state.scene = id;
   audio.setScene(id);
   document.querySelectorAll('#scenes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
@@ -112,7 +121,7 @@ function levelUpFx() {
 }
 
 // ---------------------------------------------------------------- Động tác & sự kiện tài chính
-const ACTS = [['wave', 'Vẫy tay'], ['cheer', 'Cổ vũ'], ['clap', 'Vỗ tay'], ['nod', 'Gật đầu'], ['think', 'Suy nghĩ'], ['stretch', 'Vươn vai'], ['bow', 'Cúi chào'], ['sad', 'Buồn']];
+const ACTS = [['wave', 'Vẫy tay'], ['dance', 'Nhảy'], ['cheer', 'Cổ vũ'], ['clap', 'Vỗ tay'], ['nod', 'Gật đầu'], ['no', 'Lắc đầu'], ['think', 'Suy nghĩ'], ['stretch', 'Vươn vai'], ['bow', 'Cúi chào'], ['sad', 'Buồn']];
 $('acts').insertAdjacentHTML('beforeend', ACTS.map(([id, l]) => `<button data-a="${id}">${l}</button>`).join(''));
 $('acts').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -125,7 +134,7 @@ const EVENTS = {
   expense: { label: 'Ghi khoản chi', act: 'nod', sfx: 'pop', line: 'Đã ghi khoản chi 3.000 ₽ mua quần áo. Mình vẫn trong ngân sách nhé!' },
   over: { label: 'Vượt ngân sách', act: 'sad', line: 'Tuần này mình chi hơi quá rồi… Không sao, tuần sau cùng cố gắng nha!' },
   debt: { label: 'Trả xong nợ', act: 'clap', sfx: 'sparkle', fx: 'heart', line: 'Trả xong khoản nợ rồi! Nhẹ cả người luôn!' },
-  level: { label: 'Lên cấp', act: 'cheer', sfx: 'levelup', fx: 'star', line: 'Lên cấp 5 rồi! Mở khoá bộ trang phục mới đó!' },
+  level: { label: 'Lên cấp', act: 'dance', sfx: 'levelup', fx: 'star', line: 'Lên cấp 5 rồi! Mở khoá bộ trang phục mới đó!' },
 };
 $('fin').insertAdjacentHTML('beforeend', Object.entries(EVENTS).map(([id, e]) => `<button data-e="${id}">${e.label}</button>`).join(''));
 $('fin').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { audio.start(); financeEvent(b.dataset.e); } });
@@ -210,19 +219,25 @@ window.WIMM = {
 
 async function boot(saved = {}) {
   state = { ...state, ...saved };
-  setScene(state.scene);
   setMuted(!!state.muted);
   requestAnimationFrame(frame);
   try {
+    $('ltext').textContent = 'Đang tải khung cảnh…';
+    await setScene(state.scene);
+    $('ltext').textContent = 'Đang tải bạn đồng hành…';
     await companion.load('./models/companion.vrm', (got, total) => {
       $('lbar').style.width = total ? (got / total * 100).toFixed(0) + '%' : '60%';
       $('lbytes').textContent = (got / 1048576).toFixed(1) + (total ? ' / ' + (total / 1048576).toFixed(1) : '') + ' MB';
     });
   } catch (e) {
-    $('ltext').textContent = 'Không tải được nhân vật: ' + e.message;
+    $('ltext').textContent = 'Không tải được: ' + e.message;
     console.error(e);
     return;
   }
+  try {
+    $('ltext').textContent = 'Đang tải chuyển động…';
+    await companion.loadMotions(['./motions/motions_xbot.glb', './motions/motions_samba.glb']);
+  } catch (e) { console.warn('Không tải được chuyển động Mixamo, dùng chuyển động viết bằng code', e); }
   $('loading').classList.add('hide');
   $('start').classList.remove('hide');
   window.WimmAndroid?.post?.(JSON.stringify({ type: 'ready' }));

@@ -9,6 +9,65 @@ const BONES = ['hips', 'spine', 'chest', 'upperChest', 'neck', 'head', 'leftShou
   'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand',
   'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg', ...FINGERS, 'leftThumbProximal', 'rightThumbProximal'];
 
+// Khớp Mixamo → khớp chuẩn VRM (theo ví dụ chuyển đổi Mixamo của three-vrm, MIT)
+const MIXAMO = {
+  Hips: 'hips', Spine: 'spine', Spine1: 'chest', Spine2: 'upperChest', Neck: 'neck', Head: 'head',
+  LeftShoulder: 'leftShoulder', LeftArm: 'leftUpperArm', LeftForeArm: 'leftLowerArm', LeftHand: 'leftHand',
+  RightShoulder: 'rightShoulder', RightArm: 'rightUpperArm', RightForeArm: 'rightLowerArm', RightHand: 'rightHand',
+  LeftUpLeg: 'leftUpperLeg', LeftLeg: 'leftLowerLeg', LeftFoot: 'leftFoot', LeftToeBase: 'leftToes',
+  RightUpLeg: 'rightUpperLeg', RightLeg: 'rightLowerLeg', RightFoot: 'rightFoot', RightToeBase: 'rightToes',
+};
+for (const side of ['Left', 'Right']) {
+  const s = side.toLowerCase();
+  MIXAMO[side + 'HandThumb1'] = s + 'ThumbMetacarpal'; MIXAMO[side + 'HandThumb2'] = s + 'ThumbProximal'; MIXAMO[side + 'HandThumb3'] = s + 'ThumbDistal';
+  for (const [m, v] of [['Index', 'Index'], ['Middle', 'Middle'], ['Ring', 'Ring'], ['Pinky', 'Little']]) {
+    MIXAMO[side + 'Hand' + m + '1'] = s + v + 'Proximal'; MIXAMO[side + 'Hand' + m + '2'] = s + v + 'Intermediate'; MIXAMO[side + 'Hand' + m + '3'] = s + v + 'Distal';
+  }
+}
+
+/** Chuyển clip Mixamo (trên khung [asset]) sang khung xương chuẩn hoá của VRM. */
+export function retargetMixamo(asset, clip, vrm) {
+  const tracks = [];
+  const restInv = new THREE.Quaternion(), parentRest = new THREE.Quaternion(), q = new THREE.Quaternion(), v = new THREE.Vector3();
+  asset.updateMatrixWorld(true);
+  const find = n => asset.getObjectByName(n) || asset.getObjectByName(n.replace('mixamorig', 'mixamorig:'));
+  // độ cao hông của chuyển động: vị trí nghỉ, hoặc khung hình đầu của clip nếu vị trí nghỉ bằng 0
+  const hipsTrack = clip.tracks.find(t => /Hips\.position$/.test(t.name));
+  const motionHips = Math.abs(find('mixamorigHips').position.y) > 1e-3 ? Math.abs(find('mixamorigHips').position.y) : Math.abs(hipsTrack?.values[1] || 1);
+  const vrmHipsY = vrm.humanoid.getNormalizedBoneNode('hips').getWorldPosition(v).y;
+  const vrmRootY = vrm.scene.getWorldPosition(new THREE.Vector3()).y;
+  const scale = Math.abs(vrmHipsY - vrmRootY) / motionHips;
+  const v0 = vrm.meta?.metaVersion === '0';
+  for (const track of clip.tracks) {
+    const [rig, prop] = track.name.split('.');
+    const key = rig.replace(/^mixamorig:?/, '');
+    const bone = MIXAMO[key];
+    const node = bone && vrm.humanoid.getNormalizedBoneNode(bone);
+    const src = find(rig.replace(':', ''));
+    if (!node || !src) continue;
+    src.getWorldQuaternion(restInv).invert();
+    src.parent.getWorldQuaternion(parentRest);
+    if (track instanceof THREE.QuaternionKeyframeTrack) {
+      const vals = track.values.slice();
+      for (let i = 0; i < vals.length; i += 4) {
+        q.fromArray(vals, i).premultiply(parentRest).multiply(restInv).toArray(vals, i);
+      }
+      tracks.push(new THREE.QuaternionKeyframeTrack(node.name + '.quaternion', track.times, vals.map((x, i) => (v0 && i % 2 === 0 ? -x : x))));
+    } else if (prop === 'position' && bone === 'hips') {
+      tracks.push(new THREE.VectorKeyframeTrack(node.name + '.position', track.times, track.values.map((x, i) => (v0 && i % 3 !== 1 ? -x : x) * scale)));
+    }
+  }
+  return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+}
+
+/** Động tác chạy bằng chuyển động Mixamo thật: tên clip, thời lượng, biểu cảm. */
+const MOCAP = {
+  nod: { clip: 'agree', dur: 1.8, expr: { happy: 0.5 } },
+  no: { clip: 'headShake', dur: 2.6, expr: { relaxed: 0.3 } },
+  sad: { clip: 'sad_pose', dur: 3.2, loop: true, expr: { sad: 0.85 }, sound: 'sad' },
+  dance: { clip: 'dance', dur: 9.0, loop: true, expr: { happy: 1.0 }, sound: 'sparkle' },
+};
+
 const ease = x => (1 - Math.cos(Math.PI * Math.min(Math.max(x, 0), 1))) / 2;
 const bump = (t, a, b) => (t <= a || t >= b) ? 0 : Math.sin(Math.PI * (t - a) / (b - a)); // 0→1→0 trong [a, b]
 
@@ -117,7 +176,7 @@ const ACTIONS = {
     },
   },
 };
-export const ACTION_NAMES = Object.keys(ACTIONS);
+export const ACTION_NAMES = [...new Set([...Object.keys(ACTIONS), ...Object.keys(MOCAP)])];
 export { ACTIONS };
 
 const VISEME = { a: 'aa', á: 'aa', à: 'aa', ả: 'aa', ã: 'aa', ạ: 'aa', ă: 'aa', â: 'aa', e: 'ee', ê: 'ee', é: 'ee', è: 'ee', ế: 'ee', ề: 'ee', i: 'ih', í: 'ih', ì: 'ih', y: 'ih', o: 'oh', ô: 'oh', ơ: 'oh', ó: 'oh', ò: 'oh', ố: 'oh', ồ: 'oh', ờ: 'oh', ớ: 'oh', u: 'ou', ư: 'ou', ú: 'ou', ù: 'ou', ứ: 'ou', ừ: 'ou' };
@@ -137,6 +196,7 @@ export class Companion {
     this.speech = null;
     this.headWorld = new THREE.Vector3();
     this.idleNext = 7;
+    this.wProc = 1; // 1 = tư thế viết bằng code, 0 = chuyển động Mixamo
   }
 
   async load(url, onProgress) {
@@ -166,7 +226,27 @@ export class Companion {
     vrm.lookAt.target = this.lookTarget;
     this.lookTarget.position.set(0, 1.4, 3);
     this.cur = this.restPose();
+    vrm.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
     return vrm;
+  }
+
+  /** Nạp các file chuyển động Mixamo (chỉ khung xương + clip) và chuyển sang khung VRM. */
+  async loadMotions(urls) {
+    const loader = new GLTFLoader();
+    const assets = await Promise.all(urls.map(u => loader.loadAsync(u)));
+    // chỉ gắn bộ trộn khi mọi clip đã chuyển đổi xong (tránh khung hình dở dang)
+    const mixer = new THREE.AnimationMixer(this.vrm.scene);
+    const clips = {};
+    for (const g of assets) {
+      for (const c of g.animations) {
+        if (c.name === 'Take 001' || (c.duration < 0.05 && c.name !== 'sad_pose')) continue;
+        clips[c.name] = mixer.clipAction(retargetMixamo(g.scene, c, this.vrm));
+      }
+    }
+    this.clips = clips;
+    this.base = clips.idle;
+    this.base?.play();
+    this.mixer = mixer;
   }
 
   restPose() {
@@ -198,11 +278,32 @@ export class Companion {
   }
 
   play(name) {
+    const m = MOCAP[name];
+    if (m && this.clips?.[m.clip]) {
+      const act = this.clips[m.clip];
+      this.mocap?.fadeOut(0.35);
+      act.reset().setLoop(m.loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
+      act.clampWhenFinished = true;
+      act.fadeIn(0.35).play();
+      this.base?.fadeOut(0.35);
+      this.mocap = act; this.mocapDef = m; this.mocapT = 0;
+      this.action = null;
+      if (m.sound) this.audio?.sfx(m.sound);
+      return;
+    }
     const a = ACTIONS[name];
     if (!a) return;
+    this.endMocap();
     this.action = a; this.actionT = 0;
     if (a.sound) this.audio?.sfx(a.sound);
     if (name === 'wave') this.audio?.sfx('wave');
+  }
+
+  endMocap() {
+    if (!this.mocap) return;
+    this.mocap.fadeOut(0.4);
+    this.base?.reset().fadeIn(0.4).play();
+    this.mocap = null; this.mocapDef = null;
   }
 
   /** Biểu cảm nền (giữ đến khi đổi): neutral, happy, sad, relaxed, surprised, angry. */
@@ -224,7 +325,11 @@ export class Companion {
     // ---- tư thế
     const P = this.idlePose(t);
     const exprTarget = { ...this.mood };
-    if (this.action) {
+    if (this.mocap) {
+      this.mocapT += dt;
+      for (const [k, v] of Object.entries(this.mocapDef.expr || {})) exprTarget[k] = Math.max(exprTarget[k] || 0, v);
+      if (this.mocapT >= this.mocapDef.dur) this.endMocap();
+    } else if (this.action) {
       this.actionT += dt;
       this.action.pose(P, this.actionT);
       for (const [k, v] of Object.entries(this.action.expr || {})) exprTarget[k] = Math.max(exprTarget[k] || 0, v * Math.min(1, this.actionT / 0.2) * Math.min(1, (this.action.dur - this.actionT) / 0.3));
@@ -232,7 +337,7 @@ export class Companion {
     } else if ((this.idleNext -= dt) <= 0) {
       // việc nhỏ khi rảnh: gật gù, nghiêng đầu, vươn vai nhẹ
       this.idleNext = 7 + Math.random() * 6;
-      this.play(['nod', 'giggle', 'stretch', 'think'][Math.floor(Math.random() * 4)]);
+      this.play(['nod', 'giggle', 'stretch', 'think', 'no'][Math.floor(Math.random() * 5)]);
     }
     // ánh nhìn: theo camera, hoặc theo chỗ vừa chạm
     this.lookHold = (this.lookHold || 0) - dt;
@@ -249,17 +354,33 @@ export class Companion {
     // làm mượt về tư thế đích (tự nhiên như có quán tính)
     const k = 1 - Math.exp(-dt * 12);
     const C = this.cur;
+    const hips = vrm.humanoid.getNormalizedBoneNode('hips');
+    if (!this.hipsRest) this.hipsRest = hips.position.clone();
+    // chuyển động Mixamo chạy trước, rồi hoà với tư thế viết bằng code theo trọng số wProc
+    const useMocap = !!this.mixer && !this.action;
+    this.wProc = this.mixer ? this.wProc + ((useMocap ? 0 : 1) - this.wProc) * (1 - Math.exp(-dt * 8)) : 1;
+    this.mixer?.update(dt);
+    const qp = this._q || (this._q = new THREE.Quaternion()), e = this._e || (this._e = new THREE.Euler());
     for (const b of BONES) {
       const c = C[b], p = P[b];
       c.x += (p.x - c.x) * k; c.y += (p.y - c.y) * k; c.z += (p.z - c.z) * k;
       const node = vrm.humanoid.getNormalizedBoneNode(b);
-      if (node) node.rotation.set(c.x, c.y, c.z);
+      if (!node) continue;
+      qp.setFromEuler(e.set(c.x, c.y, c.z));
+      if (this.wProc >= 0.999) node.quaternion.copy(qp);
+      else node.quaternion.slerp(qp, this.wProc);
+    }
+    // ánh nhìn: quay cổ/đầu thêm về phía mục tiêu (chồng lên cả chuyển động Mixamo)
+    if (this.wProc < 0.999) {
+      const look = (1 - this.wProc);
+      vrm.humanoid.getNormalizedBoneNode('neck')?.quaternion.multiply(qp.setFromEuler(e.set(pitch * 0.3 * look, yaw * 0.35 * look, 0)));
+      hm.quaternion.multiply(qp.setFromEuler(e.set(pitch * 0.35 * look, yaw * 0.4 * look, 0)));
     }
     C.hipsY += (P.hipsY - C.hipsY) * Math.min(1, k * 1.6);
     C.hipsX += (P.hipsX - C.hipsX) * k;
-    const hips = vrm.humanoid.getNormalizedBoneNode('hips');
-    if (!this.hipsRest) this.hipsRest = hips.position.clone();
-    hips.position.set(this.hipsRest.x + C.hipsX, this.hipsRest.y + C.hipsY, this.hipsRest.z);
+    const hx = this.hipsRest.x + C.hipsX, hy = this.hipsRest.y + C.hipsY, hz = this.hipsRest.z;
+    if (this.wProc >= 0.999 || !this.mixer) hips.position.set(hx, hy, hz);
+    else hips.position.lerp(new THREE.Vector3(hx, hy, hz), this.wProc);
 
     // ---- chớp mắt tự nhiên (thỉnh thoảng chớp đôi)
     this.blinkNext -= dt;
