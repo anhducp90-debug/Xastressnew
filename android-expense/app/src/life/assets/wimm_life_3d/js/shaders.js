@@ -3,6 +3,9 @@
 // mắt/miệng vẽ bằng SDF trên decal, bầu trời procedural, cỏ instanced lay theo gió, hạt bay trên GPU.
 import * as THREE from 'three';
 
+/** Thêm bước chuyển màu tuyến tính → không gian màu đầu ra (sRGB) vào cuối fragment shader. */
+export const out = fs => fs.replace(/}\s*$/, '  fragColor = linearToOutputTexel(fragColor);\n}');
+
 /** Uniform dùng chung cho mọi vật liệu (cập nhật một lần mỗi khung hình). */
 export const G = {
   uTime: { value: 0 },
@@ -86,7 +89,7 @@ export function toon(color, { shade = null, rim = 1, spec = 0, emissive = '#0000
       uLightDir: G.uLightDir, uLightColor: G.uLightColor, uAmbient: G.uAmbient,
       uFogColor: G.uFogColor, uFogNear: G.uFogNear, uFogFar: G.uFogFar,
     },
-    vertexShader: TOON_VS, fragmentShader: TOON_FS,
+    vertexShader: TOON_VS, fragmentShader: out(TOON_FS),
     transparent: opacity < 1, side,
   });
 }
@@ -114,7 +117,7 @@ export function outline(thickness = 0.02, color = '#34443d') {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     uniforms: { uThickness: { value: thickness }, uColor: { value: new THREE.Color(color) }, uFogColor: G.uFogColor, uFogNear: G.uFogNear, uFogFar: G.uFogFar },
-    vertexShader: OUTLINE_VS, fragmentShader: OUTLINE_FS, side: THREE.BackSide,
+    vertexShader: OUTLINE_VS, fragmentShader: out(OUTLINE_FS), side: THREE.BackSide,
   });
 }
 
@@ -205,7 +208,7 @@ export function eyeMaterial(iris, side) {
       uIris: { value: new THREE.Color(iris) }, uLid: { value: 0 }, uLook: { value: new THREE.Vector2() },
       uMode: { value: 0 }, uSide: { value: side }, uTime: G.uTime,
     },
-    vertexShader: DECAL_VS, fragmentShader: EYE_FS, transparent: true, depthWrite: false,
+    vertexShader: DECAL_VS, fragmentShader: out(EYE_FS), transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -4,
   });
 }
@@ -250,7 +253,7 @@ export function mouthMaterial() {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     uniforms: { uMode: { value: 0 }, uOpen: { value: 0 } },
-    vertexShader: DECAL_VS, fragmentShader: MOUTH_FS, transparent: true, depthWrite: false,
+    vertexShader: DECAL_VS, fragmentShader: out(MOUTH_FS), transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -4,
   });
 }
@@ -276,7 +279,7 @@ export function blushMaterial() {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     uniforms: { uAmount: { value: 0.45 }, uHatch: { value: 0 } },
-    vertexShader: DECAL_VS, fragmentShader: BLUSH_FS, transparent: true, depthWrite: false,
+    vertexShader: DECAL_VS, fragmentShader: out(BLUSH_FS), transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -3,
   });
 }
@@ -349,7 +352,7 @@ export function skyMaterial(p) {
       uClouds: { value: p.clouds ?? 0 }, uCloudLit: { value: new THREE.Color(p.cloudLit ?? '#ffffff') }, uCloudShade: { value: new THREE.Color(p.cloudShade ?? '#c9d6e6') },
       uStars: { value: p.stars ?? 0 }, uAurora: { value: p.aurora ?? 0 }, uTime: G.uTime,
     },
-    vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false,
+    vertexShader: SKY_VS, fragmentShader: out(SKY_FS), side: THREE.BackSide, depthWrite: false,
   });
 }
 
@@ -376,7 +379,7 @@ export function groundMaterial(c1, c2, scale = 0.35) {
       uColor: { value: new THREE.Color(c1) }, uColor2: { value: new THREE.Color(c2) }, uScale: { value: scale },
       uLightColor: G.uLightColor, uAmbient: G.uAmbient, uFogColor: G.uFogColor, uFogNear: G.uFogNear, uFogFar: G.uFogFar,
     },
-    vertexShader: TOON_VS, fragmentShader: GROUND_FS,
+    vertexShader: TOON_VS, fragmentShader: out(GROUND_FS),
   });
 }
 
@@ -427,7 +430,7 @@ export function grassMaterial(root, tip) {
       uTime: G.uTime, uWind: G.uWind, uPetPos: G.uPetPos, uLightColor: G.uLightColor, uAmbient: G.uAmbient,
       uFogColor: G.uFogColor, uFogNear: G.uFogNear, uFogFar: G.uFogFar,
     },
-    vertexShader: GRASS_VS, fragmentShader: GRASS_FS, side: THREE.DoubleSide,
+    vertexShader: GRASS_VS, fragmentShader: out(GRASS_FS), side: THREE.DoubleSide,
   });
 }
 
@@ -524,7 +527,7 @@ export function particles(kind, count, boxMin, boxSize, { color = '#ffffff', col
       uSize: { value: size }, uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
       uColor: { value: new THREE.Color(color) }, uColor2: { value: new THREE.Color(color2 ?? color) },
     },
-    vertexShader: PART_VS, fragmentShader: PART_FS, transparent: true, depthWrite: false,
+    vertexShader: PART_VS, fragmentShader: out(PART_FS), transparent: true, depthWrite: false,
     blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
   });
   const pts = new THREE.Points(geo, mat);
@@ -553,7 +556,7 @@ export function glowMaterial(color, opacity = 1, shape = 0, additive = true) {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity }, uTime: G.uTime, uShape: { value: shape } },
-    vertexShader: DECAL_VS, fragmentShader: GLOW_FS, transparent: true, depthWrite: false,
+    vertexShader: DECAL_VS, fragmentShader: out(GLOW_FS), transparent: true, depthWrite: false,
     blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide,
   });
 }
@@ -573,6 +576,6 @@ void main() {
 export function waterMaterial(color) {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, uniforms: { uTime: G.uTime, uColor: { value: new THREE.Color(color) } },
-    vertexShader: DECAL_VS, fragmentShader: WATER_FS, transparent: true,
+    vertexShader: DECAL_VS, fragmentShader: out(WATER_FS), transparent: true,
   });
 }
