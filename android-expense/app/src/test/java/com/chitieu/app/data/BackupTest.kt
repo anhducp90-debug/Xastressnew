@@ -69,7 +69,7 @@ class BackupTest {
         assertEquals(99L, d.dueAt)
         assertEquals("pet_mimi", repo.profile("active_pet"))
         assertEquals("hat_scholar", repo.equipment("pet_mimi")["head"])
-        assertEquals(Wallet(120, -40), repo.wallet())
+        assertEquals(GameWallet(120, -40), repo.wallet())
         assertTrue("lamp_warm" in repo.roomItems())
         assertEquals(120, repo.petXp(com.chitieu.app.life.Catalog.get(ctx).character("pet_mimi"), com.chitieu.app.life.Catalog.get(ctx)))
     }

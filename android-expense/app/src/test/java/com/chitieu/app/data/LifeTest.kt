@@ -159,7 +159,7 @@ class LifeTest {
         repo.setPlaced("bed_mossy", true); assertTrue("bed_mossy" in repo.roomItems())
         val before = repo.summary(repo.currentPeriod())
         repo.resetGame()
-        assertEquals(Wallet(0, 0), repo.wallet())
+        assertEquals(GameWallet(0, 0), repo.wallet())
         assertTrue(repo.equipment("pet_wimmi").isEmpty())
         assertEquals(before, repo.summary(repo.currentPeriod())) // tài chính không đổi
     }

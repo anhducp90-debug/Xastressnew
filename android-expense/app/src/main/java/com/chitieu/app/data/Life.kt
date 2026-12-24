@@ -51,7 +51,7 @@ data class LevelInfo(val level: Int, val xpIntoLevel: Int, val xpForNext: Int, v
     val maxed get() = xpForNext <= 0
 }
 
-data class Wallet(val xp: Int, val gems: Int)
+data class GameWallet(val xp: Int, val gems: Int)
 data class LedgerEntry(val key: String, val xp: Int, val gems: Int, val reason: String, val at: Long)
 data class ShopItem(val id: String, val name: String, val price: Int)
 
@@ -347,8 +347,8 @@ suspend fun Repository.missionFacts(today: LocalDate = LocalDate.now(zone()), no
 
 // ------------------------------------------------------------ Ví, sổ cái, cấp độ
 
-suspend fun Repository.wallet(): Wallet = io {
-    db.rawQuery("SELECT COALESCE(SUM(xp),0), COALESCE(SUM(gems),0) FROM reward_ledger", null).use { it.moveToFirst(); Wallet(it.getInt(0), it.getInt(1)) }
+suspend fun Repository.wallet(): GameWallet = io {
+    db.rawQuery("SELECT COALESCE(SUM(xp),0), COALESCE(SUM(gems),0) FROM reward_ledger", null).use { it.moveToFirst(); GameWallet(it.getInt(0), it.getInt(1)) }
 }
 
 suspend fun Repository.ledger(): List<LedgerEntry> = io {

@@ -11,6 +11,8 @@ data class Transaction(
     val note: String,
     val createdAt: Long,
     val imagePath: String? = null,
+    /** Ví chứa khoản này; 0 = ví mặc định. */
+    val walletId: Long = 0,
 )
 
 /**

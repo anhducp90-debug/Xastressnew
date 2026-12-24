@@ -79,6 +79,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.chitieu.app.data.Images
+import com.chitieu.app.data.rememberAppWallet
+import com.chitieu.app.data.walletForApp
+import com.chitieu.app.data.walletStats
 import androidx.compose.material.icons.filled.Mic
 import com.chitieu.app.data.DebtLink
 import com.chitieu.app.data.DebtDirection
@@ -106,6 +109,7 @@ fun EditScreen(
     onDone: () -> Unit,
     onImage: (String) -> Unit,
     prefill: VoicePrefill? = null,
+    initialWallet: Long = 0,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -127,6 +131,10 @@ fun EditScreen(
     var showTime by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var amountError by remember { mutableStateOf(false) }
+    // ---- Ví: chỉ hiện khi có từ 2 ví trở lên
+    var walletStats by remember { mutableStateOf<List<com.chitieu.app.data.WalletStat>>(emptyList()) }
+    var walletId by remember { mutableStateOf(initialWallet) }
+    var pendingPkg by remember { mutableStateOf<String?>(null) }
 
     // ---- Sổ nợ: cho mượn = chi, đi vay = thu, trả nợ ghi vào khoản đang mở ----
     var openDebts by remember { mutableStateOf<List<Debt>>(emptyList()) }
@@ -154,6 +162,8 @@ fun EditScreen(
 
     LaunchedEffect(txId, pendingId) {
         openDebts = repo.openDebts()
+        walletStats = repo.walletStats()
+        if (walletId == 0L) walletId = walletStats.firstOrNull { it.wallet.isDefault }?.wallet?.id ?: walletStats.firstOrNull()?.wallet?.id ?: 0
         if (prefill != null && txId == null && pendingId == null) {
             type = prefill.type
             prefill.amount?.let { amount = minorToAmount(it, currency) }
@@ -169,6 +179,7 @@ fun EditScreen(
                 note = it.note
                 createdAt = it.createdAt
                 imagePath = it.imagePath
+                if (it.walletId > 0) walletId = it.walletId
             }
         } else if (pendingId != null) {
             repo.pending(pendingId)?.let {
@@ -176,6 +187,8 @@ fun EditScreen(
                 amount = minorToAmount(it.amount, currency)
                 note = it.note
                 createdAt = it.postedAt
+                pendingPkg = it.packageName
+                repo.walletForApp(it.packageName)?.let { w -> walletId = w }
             }
         }
         loaded = true
@@ -258,10 +271,13 @@ fun EditScreen(
                     note = note.trim(),
                     createdAt = createdAt,
                     imagePath = if (income) null else imagePath,
+                    walletId = walletId,
                 ),
                 action,
             )
             pendingId?.let { repo.resolvePending(it) }
+            // nhớ: thông báo của app này lần sau vào đúng ví đã chọn
+            pendingPkg?.let { if (walletStats.size >= 2) repo.rememberAppWallet(it, walletId) }
             if (original == null) Praise.show(t("Tuyệt vời! Bạn đang làm chủ tiền của mình."), Mood.HAPPY)
             // Dọn ảnh không còn dùng
             val keep = if (income) null else imagePath
@@ -350,6 +366,22 @@ fun EditScreen(
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
+            }
+            if (walletStats.size >= 2) {
+                Text(if (income) t("Thu vào ví") else t("Chi từ ví"), style = MaterialTheme.typography.titleSmall, color = Wimm.colors.ink)
+                WalletPicker(walletStats.map { it.wallet }, walletId, { walletId = it })
+                val st = walletStats.firstOrNull { it.wallet.id == walletId }
+                val v = amountToMinor(amount) ?: 0
+                if (st != null) {
+                    // minh bạch: số dư ví sau khoản này (khoản đang sửa đã nằm trong số dư)
+                    val already = original?.takeIf { it.walletId == walletId }?.let { if (it.type == TxType.INCOME) it.amount else -it.amount } ?: 0
+                    val after = st.balance - already + if (income) v else -v
+                    Text(
+                        t("Số dư {0} sau khoản này: {1}", st.wallet.name, money(after)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (after < 0) Wimm.colors.expense else Wimm.colors.inkMuted,
+                    )
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { showDate = true }, modifier = Modifier.weight(1.3f)) {

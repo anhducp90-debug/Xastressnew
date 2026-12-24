@@ -49,11 +49,12 @@ import com.chitieu.app.data.Repository
 import com.chitieu.app.data.Transaction
 import com.chitieu.app.data.TxType
 import com.chitieu.app.data.VoiceParser
+import com.chitieu.app.data.wallets
 import com.chitieu.app.t
 import kotlinx.coroutines.launch
 
 /** Dữ liệu điền sẵn cho màn hình Thu/Chi (từ giọng nói). */
-data class VoicePrefill(val type: TxType, val amount: Long?, val note: String, val createdAt: Long)
+data class VoicePrefill(val type: TxType, val amount: Long?, val note: String, val createdAt: Long, val walletId: Long = 0)
 
 /** Mã ngôn ngữ cho bộ nhận dạng giọng nói, theo ngôn ngữ của app. */
 private fun speechLanguage(): String = when (I18n.lang) {
@@ -117,7 +118,14 @@ fun VoiceConfirmDialog(
     val parsed = remember(transcript) { VoiceParser.parse(transcript) }
     var type by remember(transcript) { mutableStateOf(parsed.type) }
     var debts by remember { mutableStateOf<List<Debt>>(emptyList()) }
-    LaunchedEffect(Unit) { debts = repo.openDebts() }
+    var wallets by remember { mutableStateOf<List<com.chitieu.app.data.Wallet>>(emptyList()) }
+    var walletId by remember(transcript) { mutableStateOf(0L) }
+    LaunchedEffect(Unit) {
+        debts = repo.openDebts()
+        wallets = repo.wallets()
+        // nói tên ví ("…từ tiền mặt") thì chọn ví đó, không thì ví mặc định
+        walletId = com.chitieu.app.data.findWalletMention(transcript, wallets)?.id ?: wallets.firstOrNull { it.isDefault }?.id ?: 0
+    }
     val app = AppSettings.currency
     val note = parsed.note.let { n ->
         val cur = parsed.currency
@@ -147,6 +155,7 @@ fun VoiceConfirmDialog(
                 )
                 Text(note.ifBlank { "—" }, style = MaterialTheme.typography.bodyLarge, color = c.ink)
                 Text(date(createdAt), style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
+                if (wallets.size >= 2) WalletPicker(wallets, walletId, { walletId = it })
                 debtLine(action, type ?: TxType.EXPENSE, debts)?.let {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Handshake, null, tint = c.goldDeep, modifier = Modifier.size(18.dp))
@@ -157,7 +166,7 @@ fun VoiceConfirmDialog(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onRetry) { Text(t("Nói lại")) }
                     TextButton(onClick = {
-                        onEdit(VoicePrefill(type ?: TxType.EXPENSE, parsed.amount, note, createdAt))
+                        onEdit(VoicePrefill(type ?: TxType.EXPENSE, parsed.amount, note, createdAt, walletId))
                     }) { Text(t("Sửa")) }
                 }
             }
@@ -170,7 +179,7 @@ fun VoiceConfirmDialog(
                     val amount = parsed.amount ?: return@TextButton
                     scope.launch {
                         repo.saveWithDebt(
-                            Transaction(periodId = repo.currentPeriod().id, type = ty, amount = amount, note = note, createdAt = createdAt),
+                            Transaction(periodId = repo.currentPeriod().id, type = ty, amount = amount, note = note, createdAt = createdAt, walletId = walletId),
                             action,
                         )
                         DataEvents.bump()

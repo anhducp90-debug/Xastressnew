@@ -102,7 +102,7 @@ import com.chitieu.app.data.Life
 import com.chitieu.app.data.MissionState
 import com.chitieu.app.data.MissionStatus
 import com.chitieu.app.data.Repository
-import com.chitieu.app.data.Wallet
+import com.chitieu.app.data.GameWallet
 import com.chitieu.app.data.achievements
 import com.chitieu.app.data.buyItem
 import com.chitieu.app.data.buyRoom
@@ -153,7 +153,7 @@ data class LifeSnapshot(
     val petLevel: LevelInfo,
     val stage: StageDef,
     val player: LevelInfo,
-    val wallet: Wallet,
+    val wallet: GameWallet,
     val missions: List<MissionState>,
     val streak: Int,
     val activeDays: Set<LocalDate>,

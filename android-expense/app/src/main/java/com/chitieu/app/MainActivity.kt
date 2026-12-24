@@ -56,7 +56,8 @@ sealed interface Screen {
     data object Settings : Screen
 
     // Màn hình mở chồng lên
-    data class Edit(val type: TxType, val txId: Long? = null, val pendingId: Long? = null, val prefill: com.chitieu.app.ui.VoicePrefill? = null) : Screen
+    data class Edit(val type: TxType, val txId: Long? = null, val pendingId: Long? = null, val prefill: com.chitieu.app.ui.VoicePrefill? = null, val walletId: Long = 0) : Screen
+    data class Wallet(val id: Long) : Screen
     data object History : Screen
     data class PeriodDetail(val periodId: Long) : Screen
     data class ImageViewer(val path: String) : Screen
@@ -140,7 +141,8 @@ class MainActivity : ComponentActivity() {
                                 onPet = { goTab(Screen.Pet) },
                                 onMissions = { goTab(Screen.Missions) },
                                 onEnableLife = { AppSettings.updateLifeEnabled(true); goTab(Screen.Pet) },
-                                onVoiceEdit = { push(Screen.Edit(it.type, prefill = it)) },
+                                onVoiceEdit = { push(Screen.Edit(it.type, prefill = it, walletId = it.walletId)) },
+                                onWallet = { push(Screen.Wallet(it)) },
                             )
                             is Screen.Report -> ReportScreen(repo, s.kind)
                             Screen.Pet -> WimmiScreen(repo, refresh, onHistory = { push(Screen.RewardHistory) }, onDisabled = { goTab(Screen.Home) })
@@ -161,7 +163,14 @@ class MainActivity : ComponentActivity() {
                                 txId = s.txId,
                                 pendingId = s.pendingId,
                                 prefill = s.prefill,
+                                initialWallet = s.walletId,
                                 onDone = pop,
+                                onImage = { push(Screen.ImageViewer(it)) },
+                            )
+                            is Screen.Wallet -> com.chitieu.app.ui.WalletScreen(
+                                repo, s.id, refresh, onBack = pop,
+                                onAdd = { type, w -> push(Screen.Edit(type, walletId = w)) },
+                                onEdit = { push(Screen.Edit(it.type, it.id)) },
                                 onImage = { push(Screen.ImageViewer(it)) },
                             )
                             Screen.History -> HistoryScreen(repo, onBack = pop, onOpen = { push(Screen.PeriodDetail(it)) })

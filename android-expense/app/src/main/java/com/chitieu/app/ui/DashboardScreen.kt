@@ -90,6 +90,9 @@ import com.chitieu.app.data.DebtDirection
 import com.chitieu.app.data.FinancialHealth
 import com.chitieu.app.data.Pending
 import com.chitieu.app.data.Repository
+import com.chitieu.app.data.transfer
+import com.chitieu.app.data.saveWallet
+import com.chitieu.app.data.walletStats
 import com.chitieu.app.data.Summary
 import com.chitieu.app.data.Transaction
 import com.chitieu.app.data.TxType
@@ -122,6 +125,7 @@ fun DashboardScreen(
     onMissions: () -> Unit = {},
     onEnableLife: () -> Unit = {},
     onVoiceEdit: (VoicePrefill) -> Unit = {},
+    onWallet: (Long) -> Unit = {},
 ) {
     val c = Wimm.colors
     val context = LocalContext.current
@@ -140,6 +144,9 @@ fun DashboardScreen(
     var txs by remember { mutableStateOf<List<Transaction>>(emptyList()) }
     var pendings by remember { mutableStateOf<List<Pending>>(emptyList()) }
     var debts by remember { mutableStateOf<List<Debt>>(emptyList()) }
+    var walletStats by remember { mutableStateOf<List<com.chitieu.app.data.WalletStat>>(emptyList()) }
+    var addWallet by remember { mutableStateOf(false) }
+    var transferOpen by remember { mutableStateOf(false) }
     var health by remember { mutableStateOf<FinancialHealth.Score?>(null) }
     var life by remember { mutableStateOf<LifeSnapshot?>(null) }
     var inviteDismissed by remember { mutableStateOf(context.getSharedPreferences("settings", 0).getBoolean("life_invite_dismissed", false)) }
@@ -161,9 +168,18 @@ fun DashboardScreen(
         txs = repo.transactions(p.id)
         pendings = repo.pendings()
         debts = repo.debts()
+        walletStats = repo.walletStats()
         health = FinancialHealth.load(repo)
         life = if (AppSettings.lifeEnabled) loadLife(repo, com.chitieu.app.life.Catalog.get(context)).takeIf { it.activated } else null
     }
+    if (addWallet) WalletEditDialog(
+        initial = null, onDismiss = { addWallet = false },
+        onSave = { w, def -> scope.launch { repo.saveWallet(w, def); addWallet = false; walletStats = repo.walletStats() } },
+    )
+    if (transferOpen && walletStats.size >= 2) TransferDialog(
+        walletStats, null, onDismiss = { transferOpen = false },
+        onConfirm = { f, to, amt, note -> scope.launch { repo.transfer(f, to, amt, note); transferOpen = false; walletStats = repo.walletStats() } },
+    )
     // Chào mừng trở lại sau ≥3 ngày (một lần mỗi lần mở app)
     LaunchedEffect(life?.activated) {
         if (life?.activated == true && !welcomeChecked) {
@@ -262,6 +278,7 @@ fun DashboardScreen(
                     ) else Unit
             }
             item { summary?.let { HeroCard(it, onHistory) } }
+            item { if (walletStats.isNotEmpty()) WalletStrip(walletStats, onOpen = { onWallet(it.id) }, onAdd = { addWallet = true }, onTransfer = { transferOpen = true }) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ActionButton(
@@ -345,7 +362,8 @@ fun DashboardScreen(
                     PremiumCard(Modifier.fillMaxWidth()) {
                         shown.forEachIndexed { i, tx ->
                             if (i > 0) HorizontalDivider(color = c.outline, modifier = Modifier.padding(start = 76.dp))
-                            TxRow(tx, onClick = { onEdit(tx) }, onImageClick = onImage)
+                            TxRow(tx, onClick = { onEdit(tx) }, onImageClick = onImage,
+                                wallet = if (walletStats.size >= 2) walletStats.firstOrNull { it.wallet.id == tx.walletId }?.wallet else null)
                         }
                     }
                 }
@@ -533,7 +551,7 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
 // ------------------------------------------------------------ Danh sách giao dịch
 
 @Composable
-fun TxRow(tx: Transaction, onClick: () -> Unit, onImageClick: (String) -> Unit) {
+fun TxRow(tx: Transaction, onClick: () -> Unit, onImageClick: (String) -> Unit, wallet: com.chitieu.app.data.Wallet? = null) {
     val c = Wimm.colors
     val income = tx.type == TxType.INCOME
     val cat = categoryOf(tx.type, tx.note)
@@ -550,6 +568,7 @@ fun TxRow(tx: Transaction, onClick: () -> Unit, onImageClick: (String) -> Unit) 
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${time(tx.createdAt)} · ${date(tx.createdAt)}", style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
+                if (wallet != null) { Spacer(Modifier.width(8.dp)); WalletTag(wallet) }
                 tx.imagePath?.let { path ->
                     Spacer(Modifier.width(6.dp))
                     Icon(

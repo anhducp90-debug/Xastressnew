@@ -12,7 +12,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db", null, 6) {
+private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db", null, 7) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE periods(
@@ -41,6 +41,7 @@ private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db
         createV4(db)
         createV5(db)
         createV6(db)
+        createWalletTables(db)
     }
 
     /** v6: liên kết thu/chi ↔ Sổ nợ (khoản vay gốc và từng lần trả). */
@@ -131,6 +132,7 @@ private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db
         if (oldVersion < 4) createV4(db)
         if (oldVersion < 5) createV5(db)
         if (oldVersion < 6) createV6(db)
+        if (oldVersion < 7) createWalletTables(db)
     }
 }
 
@@ -209,6 +211,7 @@ class Repository(private val context: Context) {
             put("note", tx.note)
             put("created_at", tx.createdAt)
             put("image_path", tx.imagePath)
+            put("wallet_id", db.resolveWallet(tx.walletId))
         }
         if (tx.id == 0L) db.insert("transactions", null, values).also { id -> if (id > 0) onTransactionCreated?.invoke(id) }
         else {
@@ -234,6 +237,7 @@ class Repository(private val context: Context) {
             id = db.insertOrThrow("transactions", null, ContentValues().apply {
                 put("period_id", tx.periodId); put("type", tx.type.name); put("amount", tx.amount)
                 put("note", tx.note); put("created_at", tx.createdAt); put("image_path", tx.imagePath)
+                put("wallet_id", db.resolveWallet(tx.walletId))
             })
             linkDebt(id, tx.type, tx.amount, tx.note, tx.createdAt, action)
             db.setTransactionSuccessful()
@@ -382,6 +386,7 @@ class Repository(private val context: Context) {
                 put("amount", parsed.amount)
                 put("note", note)
                 put("created_at", postedAt)
+                put("wallet_id", db.walletForAppSync(pkg) ?: db.defaultWalletId())
             })
             // Tự thêm: nhận luôn khoản vay / cho mượn / trả nợ vào Sổ nợ
             if (txId > 0) linkDebt(txId, parsed.type, parsed.amount, note, postedAt,
@@ -411,7 +416,7 @@ class Repository(private val context: Context) {
         saveWithDebt(
             Transaction(
                 periodId = currentPeriod().id, type = p.type, amount = p.amount,
-                note = p.note, createdAt = p.postedAt,
+                note = p.note, createdAt = p.postedAt, walletId = walletForApp(p.packageName) ?: 0,
             ),
             DebtDetector.detect(p.type, p.amount, p.note, openDebts(), strict = true),
         )
@@ -549,7 +554,7 @@ class Repository(private val context: Context) {
     private fun insertTx(type: TxType, amount: Long, note: String, at: Long): Long =
         db.insertOrThrow("transactions", null, ContentValues().apply {
             put("period_id", ensureOpenPeriod().id); put("type", type.name); put("amount", amount)
-            put("note", note); put("created_at", at)
+            put("note", note); put("created_at", at); put("wallet_id", db.defaultWalletId())
         })
 
     private fun Cursor.toDebt() = Debt(
@@ -584,7 +589,7 @@ class Repository(private val context: Context) {
                 val t = c.toTx()
                 txs.put(JSONObject().apply {
                     put("id", t.id); put("periodId", t.periodId); put("type", t.type.name); put("amount", t.amount)
-                    put("note", t.note); put("createdAt", t.createdAt)
+                    put("note", t.note); put("createdAt", t.createdAt); put("walletId", t.walletId)
                     put("image", t.imagePath?.let { File(it).name } ?: JSONObject.NULL)
                 })
             }
@@ -611,7 +616,21 @@ class Repository(private val context: Context) {
                 })
             }
         }
+        val wallets = JSONArray()
+        db.rawQuery("SELECT * FROM wallets ORDER BY id", null).use { c ->
+            while (c.moveToNext()) { val w = c.toWallet(); wallets.put(JSONObject().apply {
+                put("id", w.id); put("name", w.name); put("icon", w.icon); put("color", w.color); put("initial", w.initial)
+                put("isDefault", w.isDefault); put("archived", w.archived); put("sort", w.sort) }) }
+        }
+        val transfers = JSONArray()
+        db.rawQuery("SELECT * FROM transfers ORDER BY id", null).use { c ->
+            while (c.moveToNext()) { val t = c.toTransfer(); transfers.put(JSONObject().apply {
+                put("id", t.id); put("from", t.from); put("to", t.to); put("amount", t.amount); put("note", t.note); put("createdAt", t.createdAt) }) }
+        }
+        val appWallets = JSONArray()
+        db.rawQuery("SELECT * FROM app_wallet", null).use { c -> while (c.moveToNext()) appWallets.put(JSONObject().put("package", c.getString(0)).put("walletId", c.getLong(1))) }
         JSONObject().put("periods", periods).put("transactions", txs).put("debts", debts).put("debtPayments", pays)
+            .put("wallets", wallets).put("transfers", transfers).put("appWallets", appWallets)
             .also { root -> extraTables.forEach { root.put("table_$it", dumpTable(it)) } }
     }
 
@@ -630,6 +649,22 @@ class Repository(private val context: Context) {
             db.delete("debt_payments", null, null)
             db.delete("debts", null, null)
             db.delete("pending", "status=0", null)
+            db.delete("transfers", null, null)
+            db.delete("app_wallet", null, null)
+            db.delete("wallets", null, null)
+            val wallets = data.optJSONArray("wallets") ?: JSONArray()
+            for (i in 0 until wallets.length()) {
+                val w = wallets.getJSONObject(i)
+                db.insertOrThrow("wallets", null, ContentValues().apply {
+                    put("id", w.getLong("id")); put("name", w.getString("name")); put("icon", w.optString("icon", "wallet"))
+                    put("color", w.optLong("color", 0xFF16845D)); put("initial", w.optLong("initial")); put("is_default", if (w.optBoolean("isDefault")) 1 else 0)
+                    put("archived", if (w.optBoolean("archived")) 1 else 0); put("sort", w.optInt("sort")); put("created_at", System.currentTimeMillis())
+                })
+            }
+            // bản sao lưu cũ (chưa có ví): tạo "Ví chính" id 1 cho mọi giao dịch
+            if (wallets.length() == 0) db.insertOrThrow("wallets", null, ContentValues().apply {
+                put("id", 1); put("name", com.chitieu.app.t("Ví chính")); put("icon", "wallet"); put("color", 0xFF16845D); put("is_default", 1); put("created_at", System.currentTimeMillis())
+            })
             for (i in 0 until periods.length()) {
                 val p = periods.getJSONObject(i)
                 db.insertOrThrow("periods", null, ContentValues().apply {
@@ -646,6 +681,7 @@ class Repository(private val context: Context) {
                     put("id", t.getLong("id")); put("period_id", t.getLong("periodId"))
                     put("type", TxType.valueOf(t.getString("type")).name); put("amount", t.getLong("amount"))
                     put("note", t.getString("note")); put("created_at", t.getLong("createdAt"))
+                    put("wallet_id", t.optLong("walletId", 1).let { if (it <= 0) 1 else it })
                     if (t.isNull("image")) putNull("image_path")
                     else put("image_path", File(imageDir, File(t.getString("image")).name).absolutePath)
                 })
@@ -671,6 +707,20 @@ class Repository(private val context: Context) {
                     if (p.has("txId") && !p.isNull("txId")) put("tx_id", p.getLong("txId"))
                 })
             }
+            val transfers = data.optJSONArray("transfers") ?: JSONArray()
+            for (i in 0 until transfers.length()) {
+                val t = transfers.getJSONObject(i)
+                db.insertOrThrow("transfers", null, ContentValues().apply {
+                    put("id", t.getLong("id")); put("from_wallet", t.getLong("from")); put("to_wallet", t.getLong("to"))
+                    put("amount", t.getLong("amount")); put("note", t.optString("note")); put("created_at", t.getLong("createdAt"))
+                })
+            }
+            val apps = data.optJSONArray("appWallets") ?: JSONArray()
+            for (i in 0 until apps.length()) {
+                val a = apps.getJSONObject(i)
+                db.insertWithOnConflict("app_wallet", null, ContentValues().apply { put("package", a.getString("package")); put("wallet_id", a.getLong("walletId")) }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.defaultWalletId()
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -699,15 +749,6 @@ class Repository(private val context: Context) {
         carriedOver = getInt(getColumnIndexOrThrow("carried_over")) == 1,
     )
 
-    private fun Cursor.toTx() = Transaction(
-        id = getLong(getColumnIndexOrThrow("id")),
-        periodId = getLong(getColumnIndexOrThrow("period_id")),
-        type = TxType.valueOf(getString(getColumnIndexOrThrow("type"))),
-        amount = getLong(getColumnIndexOrThrow("amount")),
-        note = getString(getColumnIndexOrThrow("note")),
-        createdAt = getLong(getColumnIndexOrThrow("created_at")),
-        imagePath = getColumnIndexOrThrow("image_path").let { if (isNull(it)) null else getString(it) },
-    )
 
     internal suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
 
@@ -750,3 +791,14 @@ class Repository(private val context: Context) {
         }
     }
 }
+
+internal fun Cursor.toTx() = Transaction(
+    id = getLong(getColumnIndexOrThrow("id")),
+    periodId = getLong(getColumnIndexOrThrow("period_id")),
+    type = TxType.valueOf(getString(getColumnIndexOrThrow("type"))),
+    amount = getLong(getColumnIndexOrThrow("amount")),
+    note = getString(getColumnIndexOrThrow("note")),
+    createdAt = getLong(getColumnIndexOrThrow("created_at")),
+    imagePath = getColumnIndexOrThrow("image_path").let { if (isNull(it)) null else getString(it) },
+    walletId = getColumnIndex("wallet_id").let { if (it < 0) 0L else getLong(it) },
+)
