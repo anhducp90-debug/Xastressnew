@@ -126,7 +126,7 @@ private fun monthStart(): Long = Calendar.getInstance().apply {
 
 suspend fun Repository.wallets(includeArchived: Boolean = false): List<Wallet> = io {
     db.defaultWalletId()
-    db.rawQuery("SELECT * FROM wallets ${if (includeArchived) "" else "WHERE archived=0"} ORDER BY is_default DESC, sort, id", null)
+    db.rawQuery("SELECT * FROM wallets ${if (includeArchived) "" else "WHERE archived=0"} ORDER BY archived, sort, id", null)
         .use { c -> buildList { while (c.moveToNext()) add(c.toWallet()) } }
 }
 
@@ -218,4 +218,17 @@ suspend fun Repository.rememberAppWallet(pkg: String, walletId: Long) = io {
 fun findWalletMention(text: String, wallets: List<Wallet>): Wallet? {
     val s = " " + text.lowercase() + " "
     return wallets.filter { it.name.length >= 2 && s.contains(it.name.lowercase()) }.maxByOrNull { it.name.length }
+}
+
+/** Các app ngân hàng đã gắn với ví: package → ví. */
+suspend fun Repository.appWallets(): List<Pair<String, Long>> = io {
+    db.rawQuery("SELECT package, wallet_id FROM app_wallet ORDER BY package", null)
+        .use { c -> buildList { while (c.moveToNext()) add(c.getString(0) to c.getLong(1)) } }
+}
+
+suspend fun Repository.forgetAppWallet(pkg: String) = io { db.delete("app_wallet", "package=?", arrayOf(pkg)) }
+
+/** Đổi thứ tự hiển thị ví (danh sách id theo thứ tự mới). */
+suspend fun Repository.reorderWallets(ids: List<Long>) = io {
+    ids.forEachIndexed { i, id -> db.execSQL("UPDATE wallets SET sort=? WHERE id=?", arrayOf(i, id)) }
 }

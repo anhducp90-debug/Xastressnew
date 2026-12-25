@@ -195,6 +195,11 @@ fun SettingsScreen(onBack: (() -> Unit)? = null) {
             },
         ) { padding ->
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp)) {
+                // ---------- Ví ----------
+                item { SectionTitle(t("Ví")) }
+                item { WalletManager() }
+                item { Hint(t("Bấm vào ví để đổi tên, biểu tượng, màu, số dư ban đầu hoặc đặt làm ví mặc định.")) }
+
                 // ---------- Bảo mật ----------
                 item { SectionTitle(t("Bảo mật")) }
                 item {

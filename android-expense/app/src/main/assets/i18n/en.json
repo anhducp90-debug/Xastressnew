@@ -483,5 +483,14 @@
  "Tiền mặt": "Cash",
  "Thẻ ngân hàng": "Bank card",
  "Quỹ cá nhân": "Personal fund",
- "Kinh doanh": "Business"
+ "Kinh doanh": "Business",
+ "Ví": "Wallets",
+ "Mặc định": "Default",
+ "Lên trên": "Move up",
+ "Xuống dưới": "Move down",
+ "Ví đã lưu trữ ({0})": "Archived wallets ({0})",
+ "Thông báo ngân hàng vào ví": "Bank notifications go to",
+ "Giao dịch từ thông báo của app này sẽ vào ví:": "Transactions from this app's notifications go to:",
+ "Dùng ví mặc định": "Use default wallet",
+ "Bấm vào ví để đổi tên, biểu tượng, màu, số dư ban đầu hoặc đặt làm ví mặc định.": "Tap a wallet to change its name, icon, colour, starting balance or make it the default."
 }

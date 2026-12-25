@@ -1,5 +1,10 @@
 package com.chitieu.app.ui
 
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import com.chitieu.app.t
 import com.chitieu.app.tk
 import androidx.compose.foundation.Canvas
@@ -451,5 +456,31 @@ private fun RowScope.NavItem(tab: Tab, selected: Boolean, onClick: () -> Unit) {
             color = if (selected) c.emerald else c.inkMuted,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
         )
+    }
+}
+
+/**
+ * Thanh nút Lưu cố định ở đáy màn hình (Scaffold.bottomBar): luôn thấy, không phải vuốt;
+ * tự nâng lên trên bàn phím và thanh điều hướng của hệ thống.
+ */
+@Composable
+fun StickySaveBar(
+    text: String,
+    onClick: () -> Unit,
+    container: androidx.compose.ui.graphics.Color = Wimm.colors.emeraldDeep,
+    enabled: Boolean = true,
+) {
+    androidx.compose.material3.Surface(color = Wimm.colors.ivory, shadowElevation = 10.dp) {
+        androidx.compose.material3.Button(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .height(54.dp),
+            shape = RoundedCornerShape(18.dp),
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = container),
+        ) { Text(text, style = MaterialTheme.typography.titleMedium) }
     }
 }

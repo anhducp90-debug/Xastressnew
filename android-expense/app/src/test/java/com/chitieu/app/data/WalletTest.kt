@@ -118,6 +118,28 @@ class WalletTest {
         assertEquals(2_500_000L, w.balance)
     }
 
+    @Test fun settingsReorderRestoreAndAppMapping() = runBlocking {
+        val repo = Repository(ctx)
+        val main = repo.wallets().single().id
+        val a = repo.saveWallet(Wallet(name = "A"))
+        val b = repo.saveWallet(Wallet(name = "B"))
+        repo.reorderWallets(listOf(b, main, a))
+        assertEquals(listOf(b, main, a), repo.wallets().map { it.id })
+        // lưu trữ rồi khôi phục
+        repo.add(TxType.INCOME, 10_00, a)
+        assertFalse(repo.removeWallet(a))
+        assertEquals(listOf(b, main), repo.wallets().map { it.id })
+        repo.saveWallet(repo.wallet(a)!!.copy(archived = false), makeDefault = false)
+        assertTrue(repo.wallets().any { it.id == a })
+        assertEquals(10_00L, repo.walletStats().first { it.wallet.id == a }.balance)
+        // gán / bỏ gán ví cho app ngân hàng
+        repo.rememberAppWallet("ru.sberbankmobile", b)
+        assertEquals(listOf("ru.sberbankmobile" to b), repo.appWallets())
+        repo.forgetAppWallet("ru.sberbankmobile")
+        assertTrue(repo.appWallets().isEmpty())
+        assertEquals(null, repo.walletForApp("ru.sberbankmobile"))
+    }
+
     @Test fun voiceMentionsWallet() {
         val ws = listOf(Wallet(id = 1, name = "Ví chính"), Wallet(id = 2, name = "Tiền mặt"), Wallet(id = 3, name = "Quỹ cá nhân"))
         assertEquals(2L, findWalletMention("Chi 3000 rub từ tiền mặt mua quần áo", ws)?.id)

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -233,7 +234,7 @@ fun WalletEditDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) t("Thêm ví") else t("Sửa ví")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (initial == null) {
                     Text(t("Chọn nhanh"), style = MaterialTheme.typography.labelLarge, color = c.inkMuted)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -330,7 +331,7 @@ fun TransferDialog(wallets: List<WalletStat>, fromId: Long?, onDismiss: () -> Un
         onDismissRequest = onDismiss,
         title = { Text(t("Chuyển tiền giữa các ví")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(t("Từ ví"), style = MaterialTheme.typography.labelLarge, color = c.inkMuted)
                 WalletPicker(list, from, { from = it; if (to == it) to = list.first { w -> w.id != it }.id })
                 Text(t("Đang có {0}", money(fromBal)), style = MaterialTheme.typography.bodySmall, color = c.inkMuted)

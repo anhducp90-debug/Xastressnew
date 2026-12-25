@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -316,6 +316,12 @@ fun EditScreen(
                 },
             )
         },
+        bottomBar = {
+            if (loaded) StickySaveBar(
+                t("Lưu"), onClick = ::save, enabled = !importing,
+                container = if (income) Wimm.colors.emeraldDeep else Wimm.colors.expense,
+            )
+        },
     ) { padding ->
         if (!loaded) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
@@ -327,7 +333,7 @@ fun EditScreen(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .imePadding()
+                .consumeWindowInsets(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -473,16 +479,6 @@ fun EditScreen(
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
-            Button(
-                onClick = ::save,
-                enabled = !importing,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = if (income) Wimm.colors.emeraldDeep else Wimm.colors.expense),
-            ) {
-                Text(t("Lưu"))
-            }
         }
     }
 

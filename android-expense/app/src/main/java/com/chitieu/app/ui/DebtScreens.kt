@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -282,8 +283,28 @@ fun DebtEditScreen(repo: Repository, debtId: Long?, onDone: () -> Unit) {
     }
     BackHandler { onDone() }
 
+    fun saveDebt() {
+        val v = amountToMinor(amount)
+        when {
+            person.isBlank() -> error = t("Nhập tên người")
+            v == null || v <= 0 -> error = t("Nhập số tiền lớn hơn 0")
+            else -> scope.launch {
+                repo.saveDebt(
+                    Debt(
+                        id = original?.id ?: 0, direction = direction, person = person.trim(), amount = v,
+                        note = note.trim(), createdAt = createdAt, dueAt = dueAt,
+                    ),
+                    recordTransaction = debtId == null && record,
+                )
+                DataEvents.bump()
+                onDone()
+            }
+        }
+    }
+
     Scaffold(
         containerColor = c.ivory,
+        bottomBar = { StickySaveBar(t("Lưu"), onClick = ::saveDebt) },
         topBar = {
             TopAppBar(
                 title = { Text(if (debtId == null) t("Thêm khoản nợ") else t("Sửa khoản nợ")) },
@@ -296,7 +317,7 @@ fun DebtEditScreen(repo: Repository, debtId: Long?, onDone: () -> Unit) {
         },
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
+            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             PillToggle(
@@ -354,28 +375,6 @@ fun DebtEditScreen(repo: Repository, debtId: Long?, onDone: () -> Unit) {
                 }
             }
             error?.let { Text(it, color = c.expense) }
-            Button(
-                onClick = {
-                    val v = amountToMinor(amount)
-                    when {
-                        person.isBlank() -> error = t("Nhập tên người")
-                        v == null || v <= 0 -> error = t("Nhập số tiền lớn hơn 0")
-                        else -> scope.launch {
-                            repo.saveDebt(
-                                Debt(
-                                    id = original?.id ?: 0, direction = direction, person = person.trim(), amount = v,
-                                    note = note.trim(), createdAt = createdAt, dueAt = dueAt,
-                                ),
-                                recordTransaction = debtId == null && record,
-                            )
-                            DataEvents.bump()
-                            onDone()
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().height(54.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = c.emeraldDeep),
-            ) { Text(t("Lưu")) }
         }
     }
 
