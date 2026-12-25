@@ -90,6 +90,10 @@ import com.chitieu.app.data.DebtDirection
 import com.chitieu.app.data.FinancialHealth
 import com.chitieu.app.data.Pending
 import com.chitieu.app.data.Repository
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.chitieu.app.data.openTransactions
+import com.chitieu.app.data.overview
 import com.chitieu.app.data.transfer
 import com.chitieu.app.data.saveWallet
 import com.chitieu.app.data.walletStats
@@ -158,14 +162,12 @@ fun DashboardScreen(
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var showSettle by remember { mutableStateOf(false) }
-    var settledResult by remember { mutableStateOf<Pair<Summary, Boolean>?>(null) }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
     LaunchedEffect(refreshKey, external) {
-        val p = repo.currentPeriod()
-        summary = repo.summary(p)
-        txs = repo.transactions(p.id)
+        summary = repo.overview()
+        txs = repo.openTransactions()
         pendings = repo.pendings()
         debts = repo.debts()
         walletStats = repo.walletStats()
@@ -373,37 +375,11 @@ fun DashboardScreen(
         }
     }
 
-    if (showSettle && summary != null) {
-        SettleDialog(
-            summary = summary!!,
-            debts = debts,
-            onDismiss = { showSettle = false },
-            onConfirm = { carry ->
-                showSettle = false
-                scope.launch {
-                    val result = repo.settle(carry)
-                    settledResult = result to carry
-                    onRefresh()
-                }
-            },
-        )
-    }
-    settledResult?.let { (s, carry) ->
-        AlertDialog(
-            onDismissRequest = { settledResult = null },
-            confirmButton = { TextButton(onClick = { settledResult = null }) { Text("OK") } },
-            title = { Text(t("Đã quyết toán")) },
-            text = {
-                Text(
-                    when {
-                        carry && s.balance < 0 -> t("Đã ghi nợ {0} sang kỳ mới.", money(-s.balance))
-                        carry && s.balance > 0 -> t("Đã chuyển số dư {0} sang kỳ mới.", money(s.balance))
-                        else -> t("Kỳ mới bắt đầu từ {0}.", money(0))
-                    }
-                )
-            },
-        )
-    }
+    if (showSettle) WalletSettleFlow(
+        repo, initialWallet = 0, debts = debts,
+        onDismiss = { showSettle = false },
+        onSettled = { onRefresh() },
+    )
 }
 
 // ------------------------------------------------------------ Thẻ số dư
@@ -681,16 +657,20 @@ private fun SpendingCard(s: Summary, onReport: () -> Unit) {
 // ------------------------------------------------------------ Quyết toán
 
 @Composable
-private fun SettleDialog(summary: Summary, debts: List<Debt>, onDismiss: () -> Unit, onConfirm: (carry: Boolean) -> Unit) {
+internal fun SettleDialog(
+    summary: Summary, debts: List<Debt>, onDismiss: () -> Unit, onConfirm: (carry: Boolean) -> Unit,
+    title: String = t("Quyết toán kỳ này"), header: @Composable () -> Unit = {},
+) {
     val c = Wimm.colors
     val b = summary.balance
     val owedToMe = debts.filter { it.direction == DebtDirection.OWED_TO_ME && !it.settled }.sumOf { it.remaining }
     val iOwe = debts.filter { it.direction == DebtDirection.I_OWE && !it.settled }.sumOf { it.remaining }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(t("Quyết toán kỳ này")) },
+        title = { Text(title) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                header()
                 Text(t("Từ {0} đến hôm nay", date(summary.period.startAt)), style = MaterialTheme.typography.bodySmall, color = c.inkMuted)
                 Spacer(Modifier.height(10.dp))
                 if (summary.period.carryIn != 0L) {
@@ -698,6 +678,7 @@ private fun SettleDialog(summary: Summary, debts: List<Debt>, onDismiss: () -> U
                 }
                 SummaryLine(t("Tổng thu"), money(summary.income), c.income)
                 SummaryLine(t("Tổng chi"), money(summary.expense), c.expense)
+                if (summary.adjust != 0L) SummaryLine(t("Chuyển ví & số dư đầu"), signedMoney(summary.adjust))
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = c.outline)
                 SummaryLine(if (b < 0) t("Còn lại (âm)") else t("Còn lại"), money(b), if (b < 0) c.expense else c.income, bold = true)
                 if (owedToMe > 0 || iOwe > 0) {

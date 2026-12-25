@@ -1,5 +1,9 @@
 package com.chitieu.app.ui
 
+import com.chitieu.app.data.walletSummary
+import com.chitieu.app.data.Debt
+import com.chitieu.app.data.Summary
+import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,9 +91,14 @@ fun WalletScreen(
     var editing by remember { mutableStateOf(false) }
     var transferring by remember { mutableStateOf(false) }
     var deleteMove by remember { mutableStateOf<Transfer?>(null) }
+    var period by remember { mutableStateOf<Summary?>(null) }
+    var settling by remember { mutableStateOf(false) }
+    var debts by remember { mutableStateOf<List<Debt>>(emptyList()) }
     LaunchedEffect(refreshKey, external, reload) {
         stats = repo.walletStats(includeArchived = true)
         entries = repo.walletEntries(walletId)
+        period = repo.walletSummary(walletId)
+        debts = repo.debts()
     }
     val stat = stats.firstOrNull { it.wallet.id == walletId } ?: return
     val w = stat.wallet
@@ -144,6 +153,24 @@ fun WalletScreen(
                 if (stats.count { !it.wallet.archived } >= 2) WalletAction(t("Chuyển"), Icons.Default.SwapHoriz, c.goldDeep, c.goldSoft, Modifier.weight(1f)) { transferring = true }
             }
         }
+        period?.let { p ->
+            item {
+                PremiumCard(Modifier.fillMaxWidth(), onClick = if (w.archived) null else ({ settling = true })) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconBadge(Icons.Default.TaskAlt, c.goldDeep, c.goldSoft)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(t("Kỳ của ví · từ {0}", date(p.period.startAt)), style = MaterialTheme.typography.titleSmall, color = c.ink)
+                            Text(
+                                t("Thu {0} · Chi {1}", money(p.income), money(p.expense)),
+                                style = MaterialTheme.typography.bodySmall, color = c.inkMuted,
+                            )
+                        }
+                        if (!w.archived) Text(t("Quyết toán"), style = MaterialTheme.typography.labelLarge, color = c.goldDeep)
+                    }
+                }
+            }
+        }
         item { SectionHeader(t("Lịch sử ví")) }
         item {
             if (entries.isEmpty()) {
@@ -170,6 +197,10 @@ fun WalletScreen(
     if (transferring) TransferDialog(
         stats.filter { !it.wallet.archived }, w.id, onDismiss = { transferring = false },
         onConfirm = { f, to, amt, note -> scope.launch { repo.transfer(f, to, amt, note); transferring = false; reload++; DataEvents.bump() } },
+    )
+    if (settling) WalletSettleFlow(
+        repo, initialWallet = w.id, debts = debts, lockWallet = true,
+        onDismiss = { settling = false }, onSettled = { reload++ },
     )
     deleteMove?.let { m ->
         AlertDialog(

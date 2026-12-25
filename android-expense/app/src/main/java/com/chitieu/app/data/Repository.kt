@@ -12,7 +12,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db", null, 7) {
+private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db", null, 8) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE periods(
@@ -42,6 +42,7 @@ private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db
         createV5(db)
         createV6(db)
         createWalletTables(db)
+        createV8(db)
     }
 
     /** v6: liên kết thu/chi ↔ Sổ nợ (khoản vay gốc và từng lần trả). */
@@ -133,6 +134,7 @@ private class DbHelper(context: Context) : SQLiteOpenHelper(context, "chitieu.db
         if (oldVersion < 5) createV5(db)
         if (oldVersion < 6) createV6(db)
         if (oldVersion < 7) createWalletTables(db)
+        if (oldVersion < 8) createV8(db)
     }
 }
 
@@ -153,16 +155,13 @@ class Repository(private val context: Context) {
 
     suspend fun currentPeriod(): Period = io { ensureOpenPeriod() }
 
-    private fun ensureOpenPeriod(): Period {
-        db.rawQuery("SELECT * FROM periods WHERE end_at IS NULL ORDER BY id DESC LIMIT 1", null).use {
+    /** Kỳ đang mở của ví (mặc định: ví mặc định); tạo mới nếu chưa có. */
+    internal fun ensureOpenPeriod(walletId: Long = 0): Period {
+        val id = db.openPeriodIdSync(db.resolveWallet(walletId))
+        db.rawQuery("SELECT * FROM periods WHERE id=?", arrayOf(id.toString())).use {
             if (it.moveToFirst()) return it.toPeriod()
         }
-        val now = System.currentTimeMillis()
-        val id = db.insert("periods", null, ContentValues().apply {
-            put("start_at", now)
-            put("carry_in", 0L)
-        })
-        return Period(id, now, null, 0)
+        error("period $id missing")
     }
 
     suspend fun period(id: Long): Period? = io {
@@ -173,7 +172,7 @@ class Repository(private val context: Context) {
 
     suspend fun summary(period: Period): Summary = io { summaryOf(period) }
 
-    private fun summaryOf(period: Period): Summary {
+    internal fun summaryOf(period: Period): Summary {
         var income = 0L
         var expense = 0L
         db.rawQuery(
@@ -187,7 +186,7 @@ class Repository(private val context: Context) {
                 }
             }
         }
-        return Summary(period, income, expense)
+        return Summary(period, income, expense, walletAdjust(period))
     }
 
     suspend fun transactions(periodId: Long): List<Transaction> = io {
@@ -212,6 +211,7 @@ class Repository(private val context: Context) {
             put("created_at", tx.createdAt)
             put("image_path", tx.imagePath)
             put("wallet_id", db.resolveWallet(tx.walletId))
+            put("period_id", periodForSave(tx))
         }
         if (tx.id == 0L) db.insert("transactions", null, values).also { id -> if (id > 0) onTransactionCreated?.invoke(id) }
         else {
@@ -238,6 +238,7 @@ class Repository(private val context: Context) {
                 put("period_id", tx.periodId); put("type", tx.type.name); put("amount", tx.amount)
                 put("note", tx.note); put("created_at", tx.createdAt); put("image_path", tx.imagePath)
                 put("wallet_id", db.resolveWallet(tx.walletId))
+                put("period_id", periodForSave(tx))
             })
             linkDebt(id, tx.type, tx.amount, tx.note, tx.createdAt, action)
             db.setTransactionSuccessful()
@@ -321,10 +322,11 @@ class Repository(private val context: Context) {
      * [carryOver] = true: số dư (hoặc nợ nếu âm) được ghi sang kỳ sau.
      * [carryOver] = false: kỳ sau bắt đầu từ 0.
      */
-    suspend fun settle(carryOver: Boolean): Summary = io {
+    /** Quyết toán kỳ đang mở của một ví (0 = ví mặc định). */
+    suspend fun settle(carryOver: Boolean, walletId: Long = 0): Summary = io {
         db.beginTransaction()
         try {
-            val period = ensureOpenPeriod()
+            val period = ensureOpenPeriod(walletId)
             val s = summaryOf(period)
             val now = System.currentTimeMillis()
             db.update("periods", ContentValues().apply {
@@ -337,6 +339,7 @@ class Repository(private val context: Context) {
             db.insert("periods", null, ContentValues().apply {
                 put("start_at", now)
                 put("carry_in", if (carryOver) s.balance else 0L)
+                put("wallet_id", db.resolveWallet(period.walletId))
             })
             db.setTransactionSuccessful()
             s
@@ -381,7 +384,7 @@ class Repository(private val context: Context) {
         })
         if (autoAdd) {
             val txId = db.insert("transactions", null, ContentValues().apply {
-                put("period_id", ensureOpenPeriod().id)
+                put("period_id", db.openPeriodIdSync(db.walletForAppSync(pkg) ?: db.defaultWalletId()))
                 put("type", parsed.type.name)
                 put("amount", parsed.amount)
                 put("note", note)
@@ -579,7 +582,7 @@ class Repository(private val context: Context) {
                 periods.put(JSONObject().apply {
                     put("id", p.id); put("startAt", p.startAt); put("endAt", p.endAt ?: JSONObject.NULL)
                     put("carryIn", p.carryIn); put("totalIncome", p.totalIncome); put("totalExpense", p.totalExpense)
-                    put("balance", p.balance); put("carriedOver", p.carriedOver)
+                    put("balance", p.balance); put("carriedOver", p.carriedOver); put("walletId", p.walletId)
                 })
             }
         }
@@ -673,6 +676,7 @@ class Repository(private val context: Context) {
                     put("carry_in", p.getLong("carryIn")); put("total_income", p.getLong("totalIncome"))
                     put("total_expense", p.getLong("totalExpense")); put("balance", p.getLong("balance"))
                     put("carried_over", if (p.getBoolean("carriedOver")) 1 else 0)
+                    put("wallet_id", p.optLong("walletId", 0))
                 })
             }
             for (i in 0 until txs.length()) {
@@ -720,7 +724,7 @@ class Repository(private val context: Context) {
                 val a = apps.getJSONObject(i)
                 db.insertWithOnConflict("app_wallet", null, ContentValues().apply { put("package", a.getString("package")); put("wallet_id", a.getLong("walletId")) }, SQLiteDatabase.CONFLICT_REPLACE)
             }
-            db.defaultWalletId()
+            db.normalizePeriods()
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -747,8 +751,32 @@ class Repository(private val context: Context) {
         totalExpense = getLong(getColumnIndexOrThrow("total_expense")),
         balance = getLong(getColumnIndexOrThrow("balance")),
         carriedOver = getInt(getColumnIndexOrThrow("carried_over")) == 1,
+        walletId = getColumnIndex("wallet_id").let { if (it < 0) 0L else getLong(it) },
     )
 
+
+    /** Khoản mới / đổi ví → kỳ đang mở của ví đó; sửa trong cùng ví → giữ kỳ cũ. */
+    private fun periodForSave(tx: Transaction): Long {
+        val w = db.resolveWallet(tx.walletId)
+        if (tx.id != 0L) db.rawQuery("SELECT wallet_id, period_id FROM transactions WHERE id=?", arrayOf(tx.id.toString())).use {
+            if (it.moveToFirst() && it.getLong(0) == w) return it.getLong(1)
+        }
+        return db.openPeriodIdSync(w)
+    }
+
+    /** Chuyển ví trong kỳ (vào − ra) + số dư ban đầu nếu đây là kỳ đầu tiên của ví. */
+    private fun walletAdjust(p: Period): Long {
+        val w = db.resolveWallet(p.walletId).toString()
+        val first = db.rawQuery("SELECT MIN(id) FROM periods WHERE wallet_id=?", arrayOf(w)).use { it.moveToFirst() && it.getLong(0) == p.id }
+        val from = if (first) Long.MIN_VALUE else p.startAt
+        val to = p.endAt ?: Long.MAX_VALUE
+        fun sum(col: String) = db.rawQuery(
+            "SELECT COALESCE(SUM(amount),0) FROM transfers WHERE $col=? AND created_at>=? AND created_at<?",
+            arrayOf(w, from.toString(), to.toString()),
+        ).use { it.moveToFirst(); it.getLong(0) }
+        val initial = if (first) db.rawQuery("SELECT initial FROM wallets WHERE id=?", arrayOf(w)).use { if (it.moveToFirst()) it.getLong(0) else 0L } else 0L
+        return sum("to_wallet") - sum("from_wallet") + initial
+    }
 
     internal suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
 

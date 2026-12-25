@@ -492,5 +492,12 @@
  "Thông báo ngân hàng vào ví": "Bank notifications go to",
  "Giao dịch từ thông báo của app này sẽ vào ví:": "Transactions from this app's notifications go to:",
  "Dùng ví mặc định": "Use default wallet",
- "Bấm vào ví để đổi tên, biểu tượng, màu, số dư ban đầu hoặc đặt làm ví mặc định.": "Tap a wallet to change its name, icon, colour, starting balance or make it the default."
+ "Bấm vào ví để đổi tên, biểu tượng, màu, số dư ban đầu hoặc đặt làm ví mặc định.": "Tap a wallet to change its name, icon, colour, starting balance or make it the default.",
+ "Chuyển ví & số dư đầu": "Transfers & starting balance",
+ "Kỳ của ví · từ {0}": "Wallet period · since {0}",
+ "Thu {0} · Chi {1}": "In {0} · Out {1}",
+ "Đã quyết toán ví {0}": "{0} settled",
+ "Quyết toán ví {0}": "Settle {0}",
+ "Chọn ví cần quyết toán": "Choose the wallet to settle",
+ "Chỉ ví này được chốt kỳ, các ví khác giữ nguyên.": "Only this wallet's period is closed; other wallets stay as they are."
 }

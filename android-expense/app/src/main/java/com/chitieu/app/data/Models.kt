@@ -29,6 +29,8 @@ data class Period(
     val totalExpense: Long = 0,
     val balance: Long = 0,
     val carriedOver: Boolean = false,
+    /** Ví của kỳ (mỗi ví có kỳ quyết toán riêng); 0 = tổng các ví. */
+    val walletId: Long = 0,
 ) {
     val isOpen get() = endAt == null
 }
@@ -37,9 +39,11 @@ data class Summary(
     val period: Period,
     val income: Long,
     val expense: Long,
+    /** Tiền chuyển giữa các ví trong kỳ (vào − ra) + số dư ban đầu của ví nếu là kỳ đầu tiên. */
+    val adjust: Long = 0,
 ) {
-    /** Còn lại = số dư/nợ kỳ trước + tổng thu - tổng chi. */
-    val balance: Long get() = period.carryIn + income - expense
+    /** Còn lại = số dư/nợ kỳ trước + tổng thu - tổng chi (+ chuyển ví / số dư đầu). */
+    val balance: Long get() = period.carryIn + income - expense + adjust
 }
 
 /** Giao dịch đọc được từ thông báo, đang chờ xác nhận. */

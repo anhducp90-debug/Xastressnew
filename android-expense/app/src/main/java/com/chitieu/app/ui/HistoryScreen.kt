@@ -1,5 +1,6 @@
 package com.chitieu.app.ui
 
+import com.chitieu.app.data.wallets
 import com.chitieu.app.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,7 +55,12 @@ import com.chitieu.app.data.Transaction
 @Composable
 fun HistoryScreen(repo: Repository, onBack: () -> Unit, onOpen: (Long) -> Unit) {
     var periods by remember { mutableStateOf<List<Period>?>(null) }
-    LaunchedEffect(Unit) { periods = repo.closedPeriods() }
+    var wallets by remember { mutableStateOf<Map<Long, com.chitieu.app.data.Wallet>>(emptyMap()) }
+    var filter by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(Unit) {
+        wallets = repo.wallets(includeArchived = true).associateBy { it.id }
+        periods = repo.closedPeriods()
+    }
 
     Scaffold(
         containerColor = Wimm.colors.ivory,
@@ -68,8 +74,14 @@ fun HistoryScreen(repo: Repository, onBack: () -> Unit, onOpen: (Long) -> Unit) 
             )
         },
     ) { padding ->
-        val list = periods ?: return@Scaffold
+        val all = periods ?: return@Scaffold
+        val used = all.map { it.walletId }.distinct().mapNotNull { wallets[it] }
+        val list = all.filter { filter == null || it.walletId == filter }
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp)) {
+            if (used.size > 1) item {
+                // lọc lịch sử theo ví
+                WalletPicker(used, filter ?: -1L, { filter = if (filter == it) null else it }, Modifier.padding(bottom = 12.dp))
+            }
             if (list.isEmpty()) {
                 item {
                     Text(
@@ -82,7 +94,7 @@ fun HistoryScreen(repo: Repository, onBack: () -> Unit, onOpen: (Long) -> Unit) 
             }
             items(list, key = { it.id }) { p ->
                 PremiumCard(Modifier.fillMaxWidth().padding(bottom = 12.dp), onClick = { onOpen(p.id) }) {
-                    PeriodSummary(p, Modifier.padding(18.dp))
+                    PeriodSummary(p, Modifier.padding(18.dp), if (wallets.size > 1) wallets[p.walletId] else null)
                 }
             }
         }
@@ -90,8 +102,9 @@ fun HistoryScreen(repo: Repository, onBack: () -> Unit, onOpen: (Long) -> Unit) 
 }
 
 @Composable
-private fun PeriodSummary(p: Period, modifier: Modifier = Modifier) {
+private fun PeriodSummary(p: Period, modifier: Modifier = Modifier, wallet: com.chitieu.app.data.Wallet? = null) {
     Column(modifier) {
+        if (wallet != null) { WalletTag(wallet); Spacer(Modifier.height(4.dp)) }
         Text(
             "${date(p.startAt)} – ${p.endAt?.let(::date) ?: "nay"}",
             style = MaterialTheme.typography.titleMedium,
@@ -103,6 +116,8 @@ private fun PeriodSummary(p: Period, modifier: Modifier = Modifier) {
         }
         SummaryLine(t("Tổng thu"), money(p.totalIncome), IncomeColor)
         SummaryLine(t("Tổng chi"), money(p.totalExpense), ExpenseColor)
+        val adjust = p.balance - p.carryIn - p.totalIncome + p.totalExpense
+        if (adjust != 0L) SummaryLine(t("Chuyển ví & số dư đầu"), signedMoney(adjust))
         SummaryLine(
             t("Còn lại"),
             money(p.balance),

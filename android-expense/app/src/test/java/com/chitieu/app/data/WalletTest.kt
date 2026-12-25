@@ -47,8 +47,8 @@ class WalletTest {
         assertEquals(10_000_00L, st.getValue(savings).balance)
         assertEquals(50_000_00L, st.getValue(salary).monthIn)
         assertEquals(3_000_00L, st.getValue(salary).monthOut)
-        // chuyển tiền không phải thu/chi: tổng của kỳ không đổi
-        val s = repo.summary(repo.currentPeriod())
+        // chuyển tiền không phải thu/chi: tổng thu/chi kỳ hiện tại (mọi ví) không đổi
+        val s = repo.overview()
         assertEquals(51_000_00L, s.income)
         assertEquals(3_000_00L, s.expense)
         // lịch sử ví gồm cả lần chuyển
@@ -76,7 +76,7 @@ class WalletTest {
         val card = repo.saveWallet(Wallet(name = "Thẻ Sber", icon = "card"))
         repo.rememberAppWallet("ru.sberbankmobile", card)
         repo.ingest("ru.sberbankmobile", "Сбер", NotificationParser.Result(TxType.EXPENSE, 450_00, "Покупка", "RUB"), "x", now, autoAdd = true)
-        assertEquals(card, repo.transactions(repo.currentPeriod().id).single().walletId)
+        assertEquals(card, repo.openTransactions().single().walletId)
     }
 
     @Test fun backupRoundTripAndOldBackups() = runBlocking {
@@ -138,6 +138,69 @@ class WalletTest {
         repo.forgetAppWallet("ru.sberbankmobile")
         assertTrue(repo.appWallets().isEmpty())
         assertEquals(null, repo.walletForApp("ru.sberbankmobile"))
+    }
+
+    @Test fun settleEachWalletSeparately() = runBlocking {
+        val repo = Repository(ctx)
+        val a = repo.saveWallet(Wallet(name = "Lương", initial = 50_00))
+        val b = repo.saveWallet(Wallet(name = "Tiền mặt"))
+        repo.add(TxType.INCOME, 100_00, a)
+        repo.add(TxType.EXPENSE, 30_00, b)
+        repo.transfer(a, b, 20_00, "")
+        val sa = repo.walletSummary(a)
+        assertEquals(100_00L, sa.income)
+        assertEquals(30_00L, sa.adjust) // số dư đầu 50 − chuyển đi 20
+        assertEquals(130_00L, sa.balance)
+
+        // quyết toán ví Lương, không chuyển: ví về 0, ví Tiền mặt giữ nguyên
+        val done = repo.settle(carryOver = false, walletId = a)
+        assertEquals(130_00L, done.balance)
+        val st = repo.walletStats().associateBy { it.wallet.id }
+        assertEquals(0L, st.getValue(a).balance)
+        assertEquals(-10_00L, st.getValue(b).balance)
+        assertEquals(1, repo.closedPeriods().size)
+        assertEquals(a, repo.closedPeriods().single().walletId)
+        assertEquals(130_00L, repo.closedPeriods().single().balance)
+
+        // quyết toán ví Tiền mặt, ghi nợ sang kỳ sau
+        repo.settle(carryOver = true, walletId = b)
+        val nb = repo.walletSummary(b)
+        assertEquals(-10_00L, nb.period.carryIn)
+        assertEquals(-10_00L, nb.balance)
+        assertEquals(0L, nb.income)
+
+        // giao dịch mới vào kỳ mới của đúng ví; Trang chủ cộng tổng các ví
+        repo.add(TxType.INCOME, 5_00, a)
+        val ov = repo.overview()
+        assertEquals(5_00L, ov.income)
+        assertEquals(-5_00L, ov.balance) // ví chính 0 + Lương 5 + Tiền mặt −10
+        assertEquals(1, repo.openTransactions().size)
+    }
+
+    @Test fun editingWalletMovesToItsPeriod() = runBlocking {
+        val repo = Repository(ctx)
+        val a = repo.saveWallet(Wallet(name = "A"))
+        val b = repo.saveWallet(Wallet(name = "B"))
+        val id = repo.add(TxType.EXPENSE, 10_00, a)
+        val tx = repo.transaction(id)!!
+        assertEquals(repo.walletSummary(a).period.id, tx.periodId)
+        repo.save(tx.copy(walletId = b))
+        assertEquals(repo.walletSummary(b).period.id, repo.transaction(id)!!.periodId)
+        assertEquals(0L, repo.walletSummary(a).expense)
+        assertEquals(10_00L, repo.walletSummary(b).expense)
+    }
+
+    @Test fun oldSharedPeriodIsSplitByWallet() = runBlocking {
+        // dữ liệu bản 5.7: một kỳ chung chứa giao dịch của nhiều ví
+        val repo = Repository(ctx)
+        val shared = repo.currentPeriod().id
+        val b = repo.saveWallet(Wallet(name = "B"))
+        repo.db.execSQL("INSERT INTO transactions(period_id, type, amount, note, created_at, wallet_id) VALUES($shared, 'INCOME', 700, 'x', $now, $b)")
+        repo.db.normalizePeriods()
+        val moved = repo.walletSummary(b)
+        assertTrue(moved.period.id != shared)
+        assertEquals(700L, moved.income)
+        assertEquals(0L, repo.summary(repo.currentPeriod()).income)
     }
 
     @Test fun voiceMentionsWallet() {

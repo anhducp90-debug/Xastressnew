@@ -85,6 +85,38 @@ internal fun createWalletTables(db: SQLiteDatabase) {
     db.execSQL("CREATE TABLE app_wallet(package TEXT PRIMARY KEY, wallet_id INTEGER NOT NULL)")
 }
 
+/** DB v8: mỗi ví một kỳ quyết toán riêng. */
+internal fun createV8(db: SQLiteDatabase) {
+    db.execSQL("ALTER TABLE periods ADD COLUMN wallet_id INTEGER NOT NULL DEFAULT 0")
+    db.normalizePeriods()
+}
+
+/** Kỳ đang mở của ví; tạo mới (từ [startAt], số dư chuyển sang 0) nếu chưa có. */
+internal fun SQLiteDatabase.openPeriodIdSync(walletId: Long, startAt: Long = System.currentTimeMillis()): Long {
+    rawQuery("SELECT id FROM periods WHERE end_at IS NULL AND wallet_id=? ORDER BY id DESC LIMIT 1", arrayOf(walletId.toString()))
+        .use { if (it.moveToFirst()) return it.getLong(0) }
+    return insertOrThrow("periods", null, ContentValues().apply { put("start_at", startAt); put("carry_in", 0L); put("wallet_id", walletId) })
+}
+
+/**
+ * Đưa dữ liệu cũ (một kỳ chung) về mô hình kỳ theo ví: kỳ chưa gắn ví thuộc ví mặc định;
+ * giao dịch của ví khác trong kỳ đang mở chuyển sang kỳ đang mở của ví đó (kỳ đã đóng giữ nguyên).
+ */
+internal fun SQLiteDatabase.normalizePeriods() {
+    val def = defaultWalletId()
+    execSQL("UPDATE periods SET wallet_id=? WHERE wallet_id NOT IN (SELECT id FROM wallets)", arrayOf(def))
+    val open = rawQuery("SELECT id, wallet_id, start_at FROM periods WHERE end_at IS NULL ORDER BY id", null)
+        .use { c -> buildList { while (c.moveToNext()) add(Triple(c.getLong(0), c.getLong(1), c.getLong(2))) } }
+    for ((pid, wid, start) in open) {
+        val others = rawQuery("SELECT DISTINCT wallet_id FROM transactions WHERE period_id=? AND wallet_id<>?", arrayOf(pid.toString(), wid.toString()))
+            .use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+        for (w in others) {
+            val target = openPeriodIdSync(w, start)
+            execSQL("UPDATE transactions SET period_id=? WHERE period_id=? AND wallet_id=?", arrayOf(target, pid, w))
+        }
+    }
+}
+
 internal fun Cursor.toWallet() = Wallet(
     id = getLong(getColumnIndexOrThrow("id")),
     name = getString(getColumnIndexOrThrow("name")),
@@ -142,15 +174,35 @@ suspend fun Repository.walletStats(includeArchived: Boolean = false): List<Walle
         list.map { w ->
             val id = w.id.toString()
             fun sum(sql: String, vararg a: String) = db.rawQuery(sql, a).use { if (it.moveToFirst()) it.getLong(0) else 0L }
-            val inc = sum("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE wallet_id=? AND type='INCOME'", id)
-            val exp = sum("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE wallet_id=? AND type='EXPENSE'", id)
-            val tin = sum("SELECT COALESCE(SUM(amount),0) FROM transfers WHERE to_wallet=?", id)
-            val tout = sum("SELECT COALESCE(SUM(amount),0) FROM transfers WHERE from_wallet=?", id)
             val mi = sum("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE wallet_id=? AND type='INCOME' AND created_at>=?", id, ms)
             val mo = sum("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE wallet_id=? AND type='EXPENSE' AND created_at>=?", id, ms)
-            WalletStat(w, w.initial + inc - exp + tin - tout, mi, mo)
+            // số dư = còn lại của kỳ đang mở của ví (sau quyết toán: chuyển sang hoặc về 0)
+            WalletStat(w, summaryOf(ensureOpenPeriod(w.id)).balance, mi, mo)
         }
     }
+}
+
+/** Kỳ đang mở của một ví (thu, chi, chuyển ví, còn lại). */
+suspend fun Repository.walletSummary(walletId: Long): Summary = io { summaryOf(ensureOpenPeriod(walletId)) }
+
+/** Tổng kỳ hiện tại của tất cả ví đang dùng (thẻ lớn ở Trang chủ). */
+suspend fun Repository.overview(): Summary {
+    val ws = wallets()
+    return io {
+        val list = ws.map { summaryOf(ensureOpenPeriod(it.id)) }
+        Summary(
+            Period(0, list.minOfOrNull { it.period.startAt } ?: System.currentTimeMillis(), null, list.sumOf { it.period.carryIn }),
+            list.sumOf { it.income }, list.sumOf { it.expense }, list.sumOf { it.adjust },
+        )
+    }
+}
+
+/** Giao dịch trong kỳ đang mở của các ví đang dùng. */
+suspend fun Repository.openTransactions(): List<Transaction> = io {
+    db.rawQuery(
+        "SELECT t.* FROM transactions t JOIN periods p ON p.id=t.period_id JOIN wallets w ON w.id=p.wallet_id " +
+            "WHERE p.end_at IS NULL AND w.archived=0 ORDER BY t.created_at DESC, t.id DESC", null,
+    ).use { c -> buildList { while (c.moveToNext()) add(c.toTx()) } }
 }
 
 /** Tạo hoặc sửa ví. [makeDefault] = đặt làm ví mặc định. */
